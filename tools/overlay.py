@@ -28,3 +28,26 @@ game.write_text(text.replace(anchor, """      public function onlineMarket() : O
       }
 
 """ + anchor))
+
+# Normal launches always fall through to Math.random. A fixture can supply
+# a repeatable draw stream without changing the game's integer mapping.
+for path, count in ((game, 2), (out / 'PlayerType.as', 1)):
+    code = path.read_text()
+    if code.count('Math.random()') != count:
+        raise ValueError(f"Unexpected RNG sites in {path.name}")
+    code = code.replace('Math.random()', 'MatchRandom.draw()')
+    if path == game:
+        marker = 'internal function frm_Travel3_opponentTurn(param1:int) : Boolean\n      {'
+        if code.count(marker) != 1:
+            raise ValueError("Unexpected AI scheduler")
+        code = code.replace(marker, marker + '\n         if (MatchRandom.source != null) ++MatchRandom.aiTurns;')
+        code = code.replace(anchor, '''      public function matchDraws(source:Function) : void
+      {
+         MatchRandom.source = source;
+         MatchRandom.aiTurns = 0;
+      }
+
+      public function matchAI() : int { return MatchRandom.aiTurns; }
+
+''' + anchor)
+    path.write_text(code)

@@ -28,3 +28,13 @@
   and revisions, test crash recovery and implement dedicated service.
 * **6–7 — Pending.** Validate cross-network transport, migration, installer,
   uninstall, release packaging and full scripted match regression.
+
+## Full turn driver
+
+Two in-process runs with fixture seed 1234 reached the original Novice
+5 million victory and exit through WinGame3. Identical traces across 3,237
+accepted actions, 91 weeks, 546 AI turns, 307 trades and 77 interactive
+decisions. Player 2 went bankrupt in week 69. AI slot 12 won. The initial
+Master strategy spent no money because players started without cash and
+failed on bankruptcy. Added the actual bankruptcy handlers and a trading
+strategy using visible prices and supply. See docs/testing.md.

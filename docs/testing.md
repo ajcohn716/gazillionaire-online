@@ -39,3 +39,21 @@ It leaves an incomplete pending file and launches a fresh AIR process, verifies
 the credentials, cash and cargo, retries the previous ID and sells back to the
 baseline state. A third launch must reject a one-bit payload change before
 listening. This is orderly restart coverage for a quick-trade boundary only.
+
+## Full turn characterization
+
+Run `tests/match.sh` after the online build. Host loads the actual Flex
+application from the mod SWF in a separate domain on the AIR display list.
+It runs the original Novice initialization, two human slots and six AI
+opponents. Both scripted seats use only their projected view. The policy
+chooses ships, trades using supply and price information, collects fares,
+pays wages and debt, buys fuel, declines event offers and passes on bids.
+It chooses to stop on the original victory screen. A bankruptcy alone is
+insufficient for a passing match.
+
+The seeded stream replaces the three Math.random draws only when explicitly
+installed by the fixture. The game still computes every range, event and
+AI choice. No scores, cash, targets, turn order or winner are preloaded.
+Inspect the step trace in ignored storage. Columns are revision, post-action
+week, acting slot, prior screen, action, argument, resulting screen, cumulative
+AI turns, draw count and first winner. These are private server diagnostics.

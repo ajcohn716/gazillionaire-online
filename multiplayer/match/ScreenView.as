@@ -29,8 +29,18 @@ package {
             switch (screen) {
                 case "Planets":
                     plain = false;
-                    for (i=0;i<7;++i) lines.push(planet(i));
+                    lines.push("Choose a planet to see possible replacements.");
+                    for (i=0;i<7;++i) add(planet(i),"planet",i);
                     add("Randomize","randomize"); add("Continue","next"); break;
+                case "Planets2":
+                    plain = false;
+                    title = "Replace "+planet(a.frame_globals[0]);
+                    for (i=0;i<8;++i) {
+                        label = a.currentStrings.getString("planet_"+a.frame_globals[31+i]);
+                        lines.push(label+"   "+a.frame_globals[23+i].text);
+                        add((i ? "" : "Keep ")+label,"replace",i);
+                    }
+                    break;
                 case "ChooseShip":
                     plain = false;
                     lines.push("Select a ship to review its specifications and financing.");
@@ -104,7 +114,9 @@ package {
                 label = label.charAt(0).toUpperCase()+label.substr(1);
                 add(label,"control",i);
             }
-            return encodeURIComponent(JSON.stringify([title,lines.join("\n").substr(0,6000),actions]));
+            var page:Array = [title,lines.join("\n").substr(0,6000),actions];
+            if (screen == "AmountNew") page.push(a.frm_AmountNew_amount.text);
+            return encodeURIComponent(JSON.stringify(page));
         }
     }
 }

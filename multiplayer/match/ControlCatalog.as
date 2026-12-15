@@ -4,6 +4,7 @@ package {
     public final class ControlCatalog {
         private static const buttons:Object = {
             MainMenu:"marketplace supply warehouse passengers ad crew tax insure explore stock money bank loan zinn fuel",
+            AmountNew:"lower middle upper",
             Bank:"deposit deposit_max withdraw withdraw_max continue",
             Loan:"borrow borrow_max repay repay_max continue",
             ZinnLoan:"repay repay_max continue",

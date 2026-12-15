@@ -7,6 +7,7 @@ from paths import ROOT
 # Equivalent original operations. Multiple visual targets may call the same
 # operation. Mark only the implemented dispatch paths, not sibling controls.
 HANDLED = {
+    'frm_Planets_select_planet': 'planet', 'frm_Planets2_set_planet': 'replace',
     'frm_HowManyPlayers_setNumPlayers': 'setup', 'initializeGame': 'setup',
     'frm_Planets_continue': 'next', 'frm_Planets_randomize': 'randomize',
     'frm_Opponents_continue': 'next', 'frm_ChooseShip_choose_ship': 'ship',
@@ -35,6 +36,8 @@ DIRECT = {
 }
 PHASE = {'ChooseShip2':'Confirm','ChooseShip3':'Finance'}
 RULES = {
+    "Planets":"active system slot 0–6","Planets2":"replacement 0–7 from the current modal",
+    "Level":"host setup only, non-tutorial levels 2–6",
     'Market':'row mapping, stock, funds, capacity, holding and quick mode',
     'Warehouse':'location, ownership, storage space and cargo',
     'Stock':'share ownership, current quote and funds',
@@ -103,7 +106,7 @@ def generate(text, trace):
         draws = set()
         for fn in closure:
             for path in WRITE.findall(routines[fn]):
-                fields.add(re.sub(r'\[.*?\]', '[]',path).lstrip('.'))
+                fields.add(re.sub(r'\[(?:[^\[\]]|\[[^\]]*\])*\]', '[]',path).lstrip('.'))
             if 'Math.random()' in routines[fn]:
                 draws.add(fn)
         action = DIRECT.get(name)
@@ -112,25 +115,31 @@ def generate(text, trace):
                 if callee in ('doAmount','doNotes','doYesNo_yes','doYesNo_no') and '_button_' not in name:
                     continue
                 if callee == 'doAmount' and 'button_ok' not in name: continue
-                if callee == 'initializeGame' and 'novice' not in name: continue
+                if callee == 'initializeGame' and 'tutorial' in name: continue
                 if callee == 'frm_HowManyPlayers_setNumPlayers' and '_2_click' not in name: continue
                 action = HANDLED[callee]
                 break
+        if event == 'click' and 'frm_Warehouse_take_store' in calls[name]:
+            action = 'store'
+        if event == 'click' and 'frm_Supply_select' in calls[name]:
+            action = 'target'
         equivalent = PHASE.get(screen,screen)
         if screen == 'Travel2' and action in ('yes','no'): equivalent = 'Choice'
         count = sum(n for (p,a,_),n in observed.items() if (p,a)==(equivalent,action))
-        if action in ('ship','travel'):
-            arg = re.search(r'(?:choose_ship|select_planet)\((\d+)\)',routines[name])
+        if action in ('ship','travel','planet','replace','store','target'):
+            arg = re.search(r'(?:choose_ship|select_planet|set_planet|take_store|Supply_select)\((\d+)\)',routines[name])
             count = observed[equivalent, action, arg[1]] if arg else 0
+        if action == 'trade':
+            # Quick commands name a commodity, not the transient display row.
+            # Only explicit select commands identify the row unambiguously.
+            arg = re.search(r'buy_sell\((\d+)\)',routines[name])
+            count = observed[equivalent, 'select', arg[1]] if arg else 0
+            action = 'select / trade'
         if name in controls:
             hits = observed[screen, 'control', str(controls[name])]
             count += hits
             suffix = f'control {controls[name]}'
             action = f'{action} / {suffix}' if action else suffix
-        if event == 'click' and 'frm_Warehouse_take_store' in calls[name]:
-            action = 'store'
-        if event == 'click' and 'frm_Supply_select' in calls[name]:
-            action = 'target'
         status = 'mapped' if action else 'unmapped'
         if event in ('show','hide'): status = 'lifecycle'
         if event in ('rollOver','rollOut','mouseMove','mouseUp','mouseDown'): status = 'pointer'

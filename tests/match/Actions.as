@@ -16,6 +16,14 @@ package {
             if (!valid) throw new Error("unexpected state at " + core.revision + " " + core.phase);
         }
         public function run():void {
+            var before:Array = core.game.planetIndex.slice(0,7);
+            assertState(core.submit(0,1,0,"planet",7) == "illegal");
+            act("planet",6);
+            assertState(core.phase == "Planets2" && core.submit(0,2,1,"next",0) == "illegal");
+            var options:Array = JSON.parse(decodeURIComponent(core.presentation(0)))[2];
+            assertState(options.length == 8 && core.submit(0,2,1,"replace",8) == "illegal");
+            act("replace",1);
+            assertState(core.phase == "Planets" && before.indexOf(core.game.planetIndex[6]) == -1);
             while (core.phase != "MainMenu" && core.revision < 20) {
                 var cmd:Array = policy[core.owner].choose(core.view(core.owner)).split(" ");
                 act(cmd[0],int(cmd[1]));
@@ -27,6 +35,9 @@ package {
             assertState(core.submit(0,20,core.revision,"control",999) == "illegal");
             press("bank");
             press("deposit");
+            press("upper");
+            var preset:Array = JSON.parse(decodeURIComponent(core.presentation(0))) as Array;
+            assertState(int(preset[3]) == cash && p.cash == cash && !p.savings);
             act("amount",100);
             assertState(p.savings == 100 && p.cash == cash-100);
             press("withdraw_max");

@@ -159,7 +159,7 @@ private function receiveFrame(frame:String):void {
             clearPanel(page[0]);
             report.text = page[1];
             report.verticalScrollPosition = 0;
-            amount.text = "";
+            amount.text = page.length > 3 ? page[3] : "";
             for each (var entry:Array in page[2]) {
                 if (entry[1] == "amount") show(amount,true);
                 action(entry);

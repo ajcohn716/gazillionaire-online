@@ -69,6 +69,7 @@ package {
             if (finished) return "Done";
             if (a.popup.visible) return String(a.popup_stack.selectedChild.id).substr(4);
             var current:Object = a.mainCanvas.selectedChild;
+            if (current === a.frm_Planets && a.frm_Planets2.visible) return "Planets2";
             if (current === a.frm_ChooseShip) {
                 if (a.frm_ChooseShip3.visible) return "Finance";
                 if (a.frm_ChooseShip2.visible) return "Confirm";
@@ -116,7 +117,7 @@ package {
             if (expected != revision) return "stale";
             if (arg < 0 || (arg != 0 && action != "ship" && action != "travel" &&
                 action != "trade" && action != "amount" && action != "control" &&
-                action != "select" && action != "store" && action != "target")) return "invalid";
+                action != "planet" && action != "replace" && action != "select" && action != "store" && action != "target")) return "invalid";
             busy = true;
             try {
                 var before:String = phase;
@@ -137,10 +138,14 @@ package {
             if (action == "control") return ControlCatalog.apply(a,screen,n);
             switch (screen) {
                 case "Planets":
-                    if (action == "randomize") a.frm_Planets_randomize();
+                    if (action == "planet" && n <= 6) a.frm_Planets_select_planet(n);
+                    else if (action == "randomize") a.frm_Planets_randomize();
                     else if (next) a.frm_Planets_continue();
                     else return false;
                     break;
+                case "Planets2":
+                    if (action != "replace" || n > 7) return false;
+                    a.frm_Planets2_set_planet(n); break;
                 case "Opponents":
                     if (!next) return false;
                     a.frm_Opponents_continue(); break;

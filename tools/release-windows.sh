@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-repo=${1:?Pass the private GitHub owner/repository}
+repo=${1:?Pass the GitHub owner/repository}
 [[ $repo =~ ^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$ ]]
 sha=$(git rev-parse HEAD)
 [[ -z $(git status --porcelain) ]] || { echo "Commit changes before releasing"; exit 1; }
-[[ $(gh api "repos/$repo" --jq .visibility) == private ]] || { echo "Private repository required"; exit 1; }
+runtime=--private-runtime
+if [[ $repo == ajcohn716/gazillionaire-online && ${2:-} == --public ]]; then
+    runtime=--public-runtime
+elif [[ $(gh api "repos/$repo" --jq .visibility) != private ]]; then
+    echo "Public releases require ajcohn716/gazillionaire-online and --public"; exit 1
+fi
 [[ $(gh api "repos/$repo/commits/main" --jq .sha) == "$sha" ]] || { echo "Push HEAD to main first"; exit 1; }
-python3 tools/package_windows.py --steam build/valve/sdk --private-runtime \
+python3 tools/package_windows.py --steam build/valve/sdk "$runtime" \
     --compiler build/llvm-mingw/bin/x86_64-w64-mingw32-clang++ | tee build/windows-build.log
 read -r digest exe < <(tail -1 build/windows-build.log)
 name=$(basename "$exe")

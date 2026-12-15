@@ -3,9 +3,10 @@ Gazillionaire \
 ======
 Reconstructs the Steam AIR/Flex release of Gazillionaire.
 
-For the private 0.1.0-alpha.1 candidate, open **Play Online** on Linux or use the
-[Windows setup wizard](docs/alpha-qa.md#start-here-on-windows).
-For the private Steam build, see [invite a friend](docs/steam-test.md#private-steam-invitation).
+**[Download the Windows Steam playtest](https://github.com/ajcohn716/gazillionaire-online/releases)**.
+Choose the setup EXE under Assets. On Linux open **Play Online**.
+This unofficial mod requires each player to own Gazillionaire on Steam.
+See [invite a friend](docs/steam-test.md#private-steam-invitation).
 Maintainers can follow the [Windows release guide](docs/releasing.md).
 See [first-time setup and QA](docs/alpha-qa.md), [online build](docs/online-kit.md),
 [host and join guide](docs/play-online.md), [private server](docs/deployment.md)

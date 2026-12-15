@@ -32,7 +32,7 @@ jobs:
 
   publish:
     needs: test
-    if: github.event_name == 'workflow_dispatch' && github.event.repository.private && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && (github.event.repository.private || github.repository == 'ajcohn716/gazillionaire-online') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -44,7 +44,7 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y mono-devel mono-utils libgdiplus xvfb xauth
-      - name: Download and verify private draft
+      - name: Download and verify release draft
         env:
           GH_TOKEN: ${{ github.token }}
           DRAFT: ${{ inputs.draft }}

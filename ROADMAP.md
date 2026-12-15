@@ -1,6 +1,6 @@
 # Gazillionaire Online progress
 
-2026-12-15, upstream 7667c9f. No publication or deployment.
+2026-12-15, upstream 7667c9f. See the latest release entry below.
 
 * **0 — Reconstruction verified.** Portable FFDec flashlib changed casts.
   Isolated export restored checksums. Nine tests, 9,120 scoped bodies,
@@ -258,3 +258,13 @@ under Xvfb. A simulated GitHub API rejected a public destination, a different
 commit and altered installer bytes. Hosted Actions, actual draft publication
 and a tester download remain unverified pending a private destination.
 Native Windows and remote two-account play remain open.
+
+## Public Windows playtest candidate · 2026-12-15
+
+Enabled public prereleases on ajcohn716/gazillionaire-online with an
+explicit publishing flag. The unofficial steam.3 installer passed local
+CI including the simulated invite and draft tests. No game, SDK archive,
+headers or import libraries are included. The Steam option uses the
+purchased game's AppID after opt-in and retains the ownership checks.
+Publisher endorsement is unconfirmed. Hosted verification, native Windows
+and two-account remote play remain to be checked.

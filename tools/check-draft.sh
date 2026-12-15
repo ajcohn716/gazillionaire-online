@@ -2,7 +2,7 @@
 set -euo pipefail
 [[ $DRAFT =~ ^[0-9]+$ && $DIGEST =~ ^[0-9a-f]{64}$ ]]
 repo="repos/$GITHUB_REPOSITORY"
-[[ $(gh api "$repo" --jq .visibility) == private ]]
+[[ $GITHUB_REPOSITORY == ajcohn716/gazillionaire-online || $(gh api "$repo" --jq .visibility) == private ]]
 release="$repo/releases/$DRAFT"
 metadata=$(gh api "$release")
 tag=$(jq -er --arg sha "$GITHUB_SHA" '

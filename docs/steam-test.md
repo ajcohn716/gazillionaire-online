@@ -10,7 +10,7 @@ Open **Play Online** on Linux or the **steam.3** wizard on Windows.
 A Linux or **steam.2** host can invite a **steam.3** guest.
 This test supports one Steam guest at a time.
 
-1. On Windows choose **Install and verify** once. Enable the private
+1. On Windows choose **Install and verify** once. Enable the optional
    Gazillionaire test context when prompted. The authorized runtime is
    bundled. On Linux, if needed, prepare the helper once with **Set up
    Steam helper** and your authorized SDK. Reopen the updated client.
@@ -39,7 +39,7 @@ This test supports one Steam guest at a time.
 If accepting launches retail Gazillionaire, close it normally and verify
 the guest helper was waiting under the correct account before retrying.
 Steam delivers [in-game invitation callbacks](https://partner.steamgames.com/doc/api/ISteamMatchmaking#InviteUserToLobby)
-to a running application. Cold launch into this private launcher is
+to a running application. Cold launch into this unofficial launcher is
 unsupported. Record the OS, direction and last successful step. Stop on
 a license or initialization error. Do not share local files or credentials.
 

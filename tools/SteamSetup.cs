@@ -1,4 +1,4 @@
-// Authorized private test only. The runtime is installed on first Steam use.
+// Unofficial playtest. The runtime is installed on first Steam use.
 // The development context stays local and the TCP client remains independent.
 using System;
 using System.Diagnostics;
@@ -109,7 +109,7 @@ partial class Setup {
         var assembly = Assembly.GetExecutingAssembly();
         if (!File.Exists(context)) {
             if (MessageBox.Show("Enable Steam invitations for Gazillionaire (1169100)? While this launcher is open, Steam may show you in game. Accept an invite from a friend in Steam to join. You can pause invitations here.",
-                "Private Steam test", MessageBoxButtons.OKCancel) != DialogResult.OK) return false;
+                "Unofficial Steam playtest", MessageBoxButtons.OKCancel) != DialogResult.OK) return false;
             File.WriteAllText(context, "1169100");
         }
         if (File.ReadAllText(context).Trim() != "1169100") throw new InvalidDataException("Unexpected Steam context.");
@@ -120,7 +120,7 @@ partial class Setup {
         using (var input = assembly.GetManifestResourceStream("llvmLicense"))
         using (var output = File.Create(Path.Combine(SteamDir, "LLVM-LICENSE.txt"))) input.CopyTo(output);
         File.WriteAllText(Path.Combine(SteamDir, "NOTICE.txt"),
-            "Steamworks API runtime © 1996–2026 Valve Corporation. All rights reserved. Private playtest only.");
+            "Steamworks API runtime © 1996–2026 Valve Corporation. All rights reserved.");
         return true;
     }
 

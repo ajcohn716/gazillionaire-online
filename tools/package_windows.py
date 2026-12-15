@@ -37,14 +37,16 @@ if __name__ == '__main__':
     bundle = ROOT / 'build/wizard.zip'
     payload(bundle)
     parser = argparse.ArgumentParser()
-    parser.add_argument('--steam', type=Path, help='Authorized local SDK root for private tests')
-    parser.add_argument('--private-runtime', action='store_true', help='Include the authorized Valve runtime for private testing only')
+    parser.add_argument('--steam', type=Path, help='Local Steamworks SDK root')
+    rights = parser.add_mutually_exclusive_group()
+    rights.add_argument('--public-runtime', action='store_true', help='Bundle the redistributable DLL for the unofficial playtest')
+    rights.add_argument('--private-runtime', action='store_true', help='Include the authorized Valve runtime for private testing only')
     parser.add_argument('--compiler', type=Path, help='Path to Windows x64 C++ cross-compiler')
     args = parser.parse_args()
     extras = []
     if args.steam:
-        if not args.compiler or not args.private_runtime:
-            parser.error('Specify --compiler and confirm private runtime rights with --private-runtime')
+        if not args.compiler or not (args.private_runtime or args.public_runtime):
+            parser.error('Specify --compiler and choose --private-runtime or --public-runtime')
         runtime = args.steam / 'redistributable_bin/win64/steam_api64.dll'
         if sha256(runtime.read_bytes()).hexdigest() != 'e6d9bafb9a41e42fba7b21553db49f8719027af3f0deb23ff86cfc44d60e776d':
             parser.error('Expected Steamworks 1.65 x64 runtime')

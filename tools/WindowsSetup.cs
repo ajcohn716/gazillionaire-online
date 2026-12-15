@@ -1,4 +1,4 @@
-// Private Windows playtest. Build with tools/package_windows.py.
+// Unofficial Windows playtest. Build with tools/package_windows.py.
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -129,7 +129,7 @@ partial class Setup : Form {
     }
 
     Setup() {
-        Text = "Gazillionaire Online  |  Private playtest";
+        Text = "Gazillionaire Online  |  Unofficial playtest";
         Font = new Font("Segoe UI", 10);
         ClientSize = new Size(614, 492 + Extra);
         AutoScaleDimensions = new SizeF(96, 96);

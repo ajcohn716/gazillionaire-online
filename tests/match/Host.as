@@ -58,6 +58,12 @@ package {
             var entry:Array = actions[Strategy.buttonIndex(actions,command)];
             return entry[1] == "control" ? entry.slice(1) : command;
         }
+        private var positive:Boolean = File.applicationDirectory.resolvePath("positive").exists;
+        private var extend:Boolean = File.applicationDirectory.resolvePath("extend").exists;
+        private var accepted:int;
+        private var bid:Boolean;
+        private var bids:int;
+        private var extended:Boolean;
         private function step():void {
             for (var i:int=0; i<8 && !core.finished; ++i) {
                 var slot:int = core.owner;
@@ -66,11 +72,35 @@ package {
                 if (!page[2].length || core.presentation(1-slot)) throw new Error("bad page "+core.phase);
                 if (core.phase == "Choice" && !page[1].length) throw new Error("missing offer");
                 var command:Array = bots[slot].choose(view).split(" ");
+                if (positive && core.phase == "Choice") {
+                    command = ["yes",0];
+                    ++accepted;
+                }
+                if (positive && bid && core.phase == "AmountNew") {
+                    command = ["amount",1];
+                    ++bids;
+                }
+                bid = core.phase == "Auction";
+                if (extend && core.phase == "WinGame3" && !extended) {
+                    command = ["yes",0];
+                    extended = true;
+                }
                 if (File.applicationDirectory.resolvePath("views").exists) command = resolve(page[2],command);
                 var reply:String = core.submit(slot,core.revision+1,core.revision,command[0],int(command[1]));
-                if (reply != "ok" || core.revision > 4000) throw new Error(reply+" "+view+" "+command);
+                if (reply == "ok" && positive && accepted >= 12 && bids >= 2) {
+                    trace("PASS positive choices",accepted,"bids",bids);
+                    NativeApplication.nativeApplication.exit(0);
+                    return;
+                }
+                if (reply == "ok" && extended && core.game.winningPoint > 5000000) {
+                    trace("PASS extended target",core.game.winningPoint,core.round);
+                    NativeApplication.nativeApplication.exit(0);
+                    return;
+                }
+                if (reply != "ok" || core.revision > 6000) throw new Error(reply+" "+view+" "+command);
             }
             if (core.finished) {
+                if (positive || extend) throw new Error("branch coverage incomplete");
                 if (core.winner < 0 || core.round < 3 || core.trades < 4 || !core.decisions || !core.ai) throw new Error("incomplete lifecycle");
                 trace("COMPLETE",core.winner,core.round,core.trades,core.decisions,core.ai);
                 NativeApplication.nativeApplication.exit(0);

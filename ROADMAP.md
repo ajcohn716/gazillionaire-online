@@ -102,3 +102,11 @@ Both TCP seats reclaimed pending events at revisions 174 and 284 and
 matched the original 3,237-step fixture. Dedicated replay, bad frames,
 private views and the original-vs-baseline AIR fixtures passed. More than
 two human participants and full manual play still need field testing.
+
+## Branch and hosting checks
+
+Original affirmative event callbacks ran 12 times with four one-unit
+auction bids. A separate run continued after the first victory and raised
+the target to 10 million at week 92. Six scripted human slots chose ships,
+entered the market and resumed the private page at revision 31 on the
+dedicated server. These tests do not establish all event outcomes.

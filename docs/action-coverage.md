@@ -58,9 +58,10 @@ resource tests and may produce a rejection dialog.
 | Other operations | Stock, ads, special actions, taxes, insurance, exploration, charts | Stocks, ads, insurance, tax notice, weather and charts in differential test |
 | Files and options | Local saves, web functions and preferences | Excluded from network dispatch |
 
-The tests cover one deterministic full path. Positive bids, alternate event
-answers, tutorial gates, target escalation and every special outcome remain
-untested. See the [turn lifecycle](TURNS.md), [event rules](EVENTS.md) and
+One deterministic full path is covered. Alternate runs accepted 12 event
+offers, submitted four one-unit bids and raised the goal to 10 million in
+week 92. Winning a bid, each special outcome and further escalations still
+need targeted tests. See the [turn lifecycle](TURNS.md), [event rules](EVENTS.md) and
 [architecture](multiplayer-architecture.md) for continuations.
 
 Planet replacement uses the original two screens. Only indices 0–6 select
@@ -98,6 +99,6 @@ use commodity IDs, so their transient row cannot be inferred from the log.
   random sites are asserted during overlay generation. Travel2 choices
   use the selected layout's visible controls. WinGame3 now accepts the
   original continue-after-victory branch as well as retirement. First winner
-  remains separate from current owner. Rare event combinations, continued
+  remains separate from current owner. Rare event combinations, repeated
   target escalation and every timer interleaving lack exhaustive runtime
   verification. See [turns](TURNS.md) and [events](EVENTS.md).

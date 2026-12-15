@@ -20,8 +20,8 @@ def request(s, sid, command):
     return s.recv(n,socket.MSG_WAITALL).decode().split()
 
 
-def run(folder, prior=None, damaged=False):
-    env = dict(os.environ, GAZ_STATE_DIR=str(folder))
+def run(folder, prior=None, damaged=False, seats=2):
+    env = dict(os.environ, GAZ_STATE_DIR=str(folder), GAZ_LEVEL="2", GAZ_PLAYERS=str(seats if not prior else 2))
     proc = subprocess.Popen([SERVER,'run'], env=env)
     sockets = []
     try:
@@ -36,6 +36,7 @@ def run(folder, prior=None, damaged=False):
             time.sleep(.1)
         subprocess.run([SERVER,'status'],env=env,check=True)
         invites = [x.split() for x in (folder/'seats').read_text().splitlines()]
+        assert len(invites) == seats
         keys = [x[1:] for x in invites]
         if not prior:
             port,sid,key = invites[0]
@@ -54,7 +55,7 @@ def run(folder, prior=None, damaged=False):
             if i == 0:
                 assert request(s,sid,'start')[1] == 'lobby'
             assert request(s,sid,'ready')[4+i] == '2'
-        host,guest = sockets
+        host,guest = sockets[:2]
         assert request(guest,sid,'start')[1] == 'lobby'
         reply = request(host,sid,'start')
         if not prior:
@@ -63,14 +64,14 @@ def run(folder, prior=None, damaged=False):
             assert request(host,sid,'next 1 1 0')[1] == 'stale'
             assert request(host,sid,'control 1 0 99999999999')[1] == 'invalid'
             assert request(host,sid,'randomize 1 0 0')[1] == 'ok'
-            for _ in range(25):
+            for _ in range(50):
                 state = request(host,sid,'ping')
                 seat = int(state[3])
                 sock = sockets[seat]
                 state = request(sock,sid,'ping')
                 if state[7] == 'Market':
                     break
-                op,arg = {'NotesNew': ('company', 'Blue_Moon' if seat else 'Green_Star'), 'ChooseShip': ('ship', 3 if seat else 10),
+                op,arg = {'NotesNew': ('company', 'Blue_Moon' if seat else 'Green_Star'), 'ChooseShip': ('ship', [10,3,4,5,6,7][seat]),
                           'Confirm': ('yes',0), 'MainMenu': ('market',0)}.get(state[7],('next',0))
                 result = request(sock,sid,f'{op} {int(state[6])+1} {state[2]} {arg}')
                 assert result[1] == 'ok', (state[7],result[1])
@@ -79,7 +80,11 @@ def run(folder, prior=None, damaged=False):
         reply = request(host,sid,'ping')
         assert reply[7] == 'Market' and int(reply[2]) > 10
         revision = reply[2]
-        assert request(guest,sid,'ping')[7:] == ['Wait']
+        for inactive in sockets[1:]:
+            assert request(inactive,sid,'ping')[7:] == ['Wait']
+        request_data = f'2 {sid} page {revision} 0'.encode()
+        guest.sendall(struct.pack('!H',len(request_data))+request_data)
+        assert guest.recv(1) == b'', 'inactive seat received private page'
         if prior:
             assert request(host,sid,f'next {reply[6]} {revision} 0')[1] == 'duplicate'
         data = ''
@@ -121,3 +126,9 @@ if __name__ == '__main__':
             stream.write(b'incomplete')
         run(folder,damaged=True)
         print('PASS dedicated replay, seat continuity, turn privacy, duplicate, altered and truncated journal')
+
+    with tempfile.TemporaryDirectory(dir=ROOT/'build') as tmp:
+        folder = Path(tmp)
+        initial = run(folder,seats=6)
+        run(folder,initial,seats=6)
+        print('PASS six-seat assignment, ship selection and private market resume')

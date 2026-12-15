@@ -44,9 +44,16 @@ package {
             var journal:File = rootDir.resolvePath("match.log");
             var tape:DrawTape = new DrawTape(journal);
             app.matchDraws(tape.draw);
-            core = new TurnAuthority(app);
+            var config:FileStream = new FileStream();
+            config.open(rootDir.resolvePath("setup.txt"),FileMode.READ);
+            var settings:Array = config.readUTFBytes(3).split(" ");
+            config.close();
+            var players:int = tape.seats || int(settings[0]);
+            core = new TurnAuthority(app,0,tape.level || int(settings[1]),players);
             match = new MatchSession(core,journal,0,true,tape);
-            write("seats",match.invitation(0)+"\n"+match.invitation(1));
+            var invites:Array = [];
+            for (var i:int=0; i<players; ++i) invites.push(match.invitation(i));
+            write("seats",invites.join("\n"));
             setInterval(tick,1000);
             tick();
         }

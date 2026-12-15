@@ -111,3 +111,11 @@ compares the full projected view on reconnection before submitting once.
 The dedicated harness rejects bad lengths, wrong versions, bad tokens,
 nonprintable bytes, premature starts, stale and out-of-turn requests.
 It verifies custom names replay through the original company dialog.
+
+Run `tests/match.sh positive >build/positive.log 2>&1` for the first twelve
+affirmative event decisions and small positive bids. Run `tests/match.sh
+extend >build/extend.log 2>&1` for continuing after victory and checking
+the new goal. Both use the actual projected controls. Regenerate the
+inventory to include successful logs. Counts include shared prefixes.
+The dedicated test repeats setup with six TCP seats and restores the same
+private market view, even when the restart defaults request two seats.

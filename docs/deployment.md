@@ -25,7 +25,10 @@ each remote player as described in [Playing over TCP](play-online.md).
    to request an orderly exit. The state directory lock excludes a second
    launcher. Never run the game as root.
 5. Privately give each owner **one** line of the state directory's `seats`
-   file. Both use Join game, then Ready. Seat one starts the Novice match.
+   file. Each uses Join game, then Ready. Seat one starts.
+   For a new game set GAZ_PLAYERS and GAZ_LEVEL from 2 through 6 in the
+   service environment. Defaults are two seats and Novice (2). Saved games
+   restore their own settings. The original game adds six AI opponents.
    After restart both must ready again. The port may change. Use the new
    line and update any tunnel. Session and seat credentials persist.
 

@@ -21,6 +21,10 @@ exec 9>"$state/server.lock"
 flock -n 9 || { echo 'State directory already in use' >&2; exit 1; }
 cd "$state"
 for f in stop seats status.json; do if [[ -f $f ]]; then unlink "$f"; fi; done
+players=${GAZ_PLAYERS:-2}
+level=${GAZ_LEVEL:-2}
+[[ $players =~ ^[2-6]$ && $level =~ ^[2-6]$ ]] || { echo 'Players and level must be 2 through 6' >&2; exit 2; }
+printf '%s %s' "$players" "$level" >setup.txt
 cp "$ROOT"/build/server/{app.xml,Dedicated.swf} "$ROOT/build/Online.swf" .
 ln -sfn "$DATA/original/swf" SWF
 ln -sfn "$DATA/original/resources" resources

@@ -155,9 +155,14 @@ def generate(text, trace):
 
 if __name__ == '__main__':
     trace = ROOT/'build/match/host2.log'
-    logs = [trace, ROOT/'build/actions.log']
-    verified = [p.read_text() for p in logs if p.exists() and
-                ('COMPLETE ' in p.read_text() or 'PASS finance' in p.read_text())]
+    logs = {trace:'COMPLETE ', ROOT/'build/actions.log':'PASS finance',
+            ROOT/'build/positive.log':'PASS positive choices', ROOT/'build/extend.log':'PASS extended target'}
+    verified = []
+    for path, marker in logs.items():
+        if path.exists():
+            log = path.read_text()
+            if any(line.startswith(marker) for line in log.splitlines()):
+                verified.append(log)
     source = (ROOT/'app/src/Gazillionaire.as').read_text()
     rows = list(generate(source, '\n'.join(verified)))
     print(classify(rows, {m[1]:m[0] for m in METHOD.finditer(source)}))

@@ -46,7 +46,7 @@ winner, its own last committed ID and a phase. Wait hides the current player's
 screen and assets. A participant sees only their own additional market and
 operational data. On the market screen the compact offers contain base-36
 commodity index, lowest supply planet, price, available volume and holdings.
-No private player savings, opponents' portfolios, event queue, upcoming RNG
+No other player's private savings, opponents' portfolios, event queue, upcoming RNG
 or saved game is sent. The server caps v2 at 128 frames per connection per
 second. One command per revision serializes play.
 
@@ -57,3 +57,26 @@ state and AI count before acknowledgment. Restart replays the original game
 and rejects damaged or divergent records. This is trusted test storage,
 with noncryptographic checks, no crash-safe truncation or power loss guarantee.
 An incomplete final record prevents recovery. Never exchange these logs.
+
+### Lobby and presentation
+
+A lobby sends `2 lobby SLOT LEVEL S0 S1` after authentication. Seat status
+is 0 absent, 1 connected or 2 ready. A disconnected seat loses readiness.
+The three-field ready command toggles that seat. Only seat zero may issue
+start and both must be ready. For the active seat, `2 SESSION page REV N`
+returns `2 page more CHUNK` or `2 page end CHUNK`. Concatenate in order
+starting at page zero, URI-decode once and parse JSON containing a title,
+plain report and action triples. This private report can include the
+active player's savings. The waiting seat cannot request pages. Submitting
+a command always rechecks the authoritative phase, seat, ID and revision.
+
+### Dedicated storage
+
+The dedicated host uses a private gaz3 journal header with difficulty,
+session and two seat tokens, initial state fingerprint and initial random
+draws. Each accepted command includes its draw batch in the same line before
+the rolling checksum. A batch is the letter r followed by the hex bytes of
+big-endian doubles from Math.random. Replay must consume the exact batch for
+each transition. The fixture-only gaz2 seeded journal is separate. Neither
+format accepts remote saves. Checksums detect accidental damage and assume
+trusted local storage.

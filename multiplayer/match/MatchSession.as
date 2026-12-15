@@ -8,6 +8,8 @@ package {
         private var core:TurnAuthority;
         private var server:SessionServer;
         private var journal:File;
+        private var tape:DrawTape;
+        public function get failed():Boolean { return stopped; }
         private var hash:uint = 5381;
         private var stopped:Boolean;
         private var checkpointWeek:int;
@@ -19,7 +21,8 @@ package {
 
         public function shutdown():void { server.shutdown(); }
 
-        public function MatchSession(authority:TurnAuthority, file:File, pauseAt:int = 0, waiting:Boolean = false) {
+        public function MatchSession(authority:TurnAuthority, file:File, pauseAt:int = 0, waiting:Boolean = false, random:DrawTape = null) {
+            tape = random;
             core = authority;
             journal = file;
             lobby = waiting;
@@ -41,6 +44,9 @@ package {
             return [core.phase,core.revision,core.round,core.owner,core.seed,core.ai,value].join(":");
         }
         private function append(line:String):void {
+            if (tape) line += " " + tape.finish();
+            if ((journal.exists ? journal.size : 0) + line.length + 12 > 8388608)
+                throw new Error("journal full");
             var stream:FileStream = new FileStream();
             stream.open(journal, FileMode.APPEND);
             try { stream.writeUTFBytes(line + " " + digest(line) + "\n"); }
@@ -48,7 +54,8 @@ package {
         }
         private function restore(keys:Array):void {
             if (!journal.exists) {
-                append("gaz2 " + core.seed + " " + keys.join(" "));
+                if (tape) append("gaz3 "+core.game.level+" "+keys.join(" ")+" "+fingerprint());
+                else append("gaz2 " + core.seed + " " + keys.join(" "));
                 return;
             }
             if (journal.size > 8388608) throw new Error("oversized match journal");
@@ -62,8 +69,16 @@ package {
                 var fields:Array = lines[i].split(" ");
                 var check:String = fields.pop();
                 if (String(digest(fields.join(" "))) != check) throw new Error("damaged journal");
+                if (tape) {
+                    var batch:String = fields.pop();
+                    if (i == 0) {
+                        tape.finish();
+                        if (fields.pop() !== fingerprint()) throw new Error("initial state mismatch");
+                    } else tape.load(batch);
+                }
                 if (i == 0) {
-                    if (fields.length != 5 || fields[0] != "gaz2" || fields[1] != String(core.seed))
+                    if (fields.length != 5 || fields[0] != (tape ? "gaz3" : "gaz2") ||
+                        fields[1] != String(tape ? core.game.level : core.seed))
                         throw new Error("different game setup");
                     for (var j:int=0; j<3; ++j) {
                         if (!/^[a-f0-9]{48}$/.test(fields[j+2])) throw new Error("invalid credential");
@@ -73,6 +88,7 @@ package {
                     if (fields.length != 6 || core.submit(int(fields[0]),int(fields[1]),int(fields[2]),
                         fields[3],int(fields[4])) != "ok" || fingerprint() !== fields[5])
                         throw new Error("divergent replay at " + i);
+                    if (tape) tape.finish();
                 }
             }
             trace("RECOVERED", core.revision, fingerprint());

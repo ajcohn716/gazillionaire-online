@@ -1,0 +1,25 @@
+[Unit]
+Description=Gazillionaire Online private AIR match
+After=local-fs.target
+
+[Service]
+Type=simple
+User=gazonline
+Group=gazonline
+WorkingDirectory=/opt/gazillionaire-online
+StateDirectory=gazillionaire-online
+StateDirectoryMode=0700
+Environment=GAZ_STATE_DIR=/var/lib/gazillionaire-online
+Environment=HOME=/var/lib/gazillionaire-online
+UMask=0077
+ExecStart=/opt/gazillionaire-online/tools/server.sh run
+KillMode=mixed
+TimeoutStopSec=45
+Restart=no
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

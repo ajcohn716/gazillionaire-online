@@ -56,3 +56,13 @@ The [binding inventory](docs/action-coverage.md) accounts for all 519 clicks.
 matched the purchased and mod SWFs for finance, non-quick trading, warehouse
 transfers, supply target and ticket price. Remaining branches are listed in
 the inventory. Original file and account operations stay local.
+
+## Private dedicated host
+
+[Linux launcher and systemd example](docs/deployment.md) use Wine and Xvfb.
+An isolated Novice run restored both credentials and the same private market
+screen at revision 15 after randomizing planets and choosing both ships.
+Duplicate IDs and altered or incomplete journals were rejected. The server
+records actual random results. The systemd unit was checked locally with
+its install path substituted. Debian, LXC, power-loss handling, migration
+and long dedicated matches remain unverified.

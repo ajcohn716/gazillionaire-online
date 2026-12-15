@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -52,7 +53,7 @@ def main():
         subprocess.run(['javac', '-cp', str(args.ffdec_jar), '-d', temp, str(source)], check=True)
         for label, swf in [('original', args.original), ('rebuilt', args.rebuilt)]:
             subprocess.run(['java', '-Djava.awt.headless=true', f'-Duser.home={temp}',
-                            '-cp', f'{temp}:{args.ffdec_jar}', 'MeasureCode', str(swf),
+                            '-cp', f'{temp}{os.pathsep}{args.ffdec_jar}', 'MeasureCode', str(swf),
                             str(args.output/label), str(manifest)], check=True)
     original = inventory(args.output/'original/inventory.tsv')
     rebuilt = inventory(args.output/'rebuilt/inventory.tsv')

@@ -151,3 +151,14 @@ Steam owners on separate networks for invitations, discovery, live P2P,
 relay evidence and reconnect in both hosting directions. Windows native
 execution, Steam-managed launch, Debian systemd and unprivileged Proxmox
 LXC remain unverified. No push, publication or deployment.
+
+## Windows client build · 2026-12-15
+
+The Windows Python driver runs the independent baseline and all strict
+checks before generating the multiplayer overlay and compiling the client.
+The Linux bootstrap passed with reused assets. Windows embedded Python
+3.14.3 and Temurin 17.0.18 under isolated Wine built twice from the
+purchased installation, including a path with spaces. Both builds matched
+9,120 scoped bodies and 666,482 code bytes. A muted virtual-display test
+of the resulting client created a local lobby and a TCP guest joined and
+readied. Native Windows and remote human play remain open.

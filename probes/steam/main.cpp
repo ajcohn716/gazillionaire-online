@@ -12,13 +12,15 @@ struct Probe {
     CSteamID lobby, peer;
     HSteamListenSocket listener = k_HSteamListenSocket_Invalid;
     HSteamNetConnection link = k_HSteamNetConnection_Invalid;
-    bool failed = false, done = false;
+    bool failed = false, done = false, local = false;
+    HSteamNetConnection outgoing = k_HSteamNetConnection_Invalid;
     CCallResult<Probe, LobbyCreated_t> created;
     CCallResult<Probe, LobbyMatchList_t> matches;
     CCallResult<Probe, LobbyEnter_t> entered;
     STEAM_CALLBACK(Probe, changed, SteamNetConnectionStatusChangedCallback_t);
 
     ~Probe() {
+        if (outgoing) SteamNetworkingSockets()->CloseConnection(outgoing, 0, nullptr, false);
         if (link) SteamNetworkingSockets()->CloseConnection(link, 0, nullptr, done);
         if (listener) SteamNetworkingSockets()->CloseListenSocket(listener);
         if (lobby.IsValid()) SteamMatchmaking()->LeaveLobby(lobby);
@@ -31,13 +33,23 @@ struct Probe {
         if (io || r->m_eResult != k_EResultOK) { failed = true; return; }
         lobby = CSteamID(r->m_ulSteamIDLobby);
         listener = SteamNetworkingSockets()->CreateListenSocketP2P(0, 0, nullptr);
-        failed = !listener || !SteamMatchmaking()->SetLobbyData(lobby, "gaz_probe", "v1");
+        failed = !listener || !SteamMatchmaking()->SetLobbyData(lobby, "gaz_probe", "v1")
+            || !SteamMatchmaking()->SetLobbyData(lobby, "gaz_host",
+                std::to_string(SteamUser()->GetSteamID().ConvertToUint64()).c_str());
         std::cout << "lobby=" << lobby.ConvertToUint64() << " listener=" << listener << std::endl;
-        if (!failed && SteamFriends()) SteamFriends()->ActivateGameOverlayInviteDialog(lobby);
+        if (!failed && local) {
+            SteamNetworkingIdentity target{};
+            target.SetSteamID(peer);
+            outgoing = SteamNetworkingSockets()->ConnectP2P(target, 0, 0, nullptr);
+            std::cout << "self ConnectP2P=" << outgoing << std::endl;
+            failed = !outgoing;
+        } else if (!failed && SteamFriends()) SteamFriends()->ActivateGameOverlayInviteDialog(lobby);
     }
     void discover() {
         auto *mm = SteamMatchmaking();
         mm->AddRequestLobbyListStringFilter("gaz_probe", "v1", k_ELobbyComparisonEqual);
+        mm->AddRequestLobbyListStringFilter("gaz_host", std::to_string(peer.ConvertToUint64()).c_str(),
+            k_ELobbyComparisonEqual);
         mm->AddRequestLobbyListDistanceFilter(k_ELobbyDistanceFilterWorldwide);
         matches.Set(mm->RequestLobbyList(), this, &Probe::onMatches);
     }
@@ -45,10 +57,8 @@ struct Probe {
         if (io) { failed = true; return; }
         for (uint32 i=0; i<r->m_nLobbiesMatching; ++i) {
             auto id = SteamMatchmaking()->GetLobbyByIndex(i);
-            if (SteamMatchmaking()->GetLobbyOwner(id) == peer) {
-                join(id);
-                return;
-            }
+            join(id);
+            return;
         }
         failed = true;
     }
@@ -70,22 +80,26 @@ struct Probe {
         std::cout << "joined, ConnectP2P=" << link << std::endl;
         failed = !link;
     }
-    void send(char c) {
-        if (SteamNetworkingSockets()->SendMessageToConnection(link, &c, 1,
+    void send(HSteamNetConnection socket, char c) {
+        if (SteamNetworkingSockets()->SendMessageToConnection(socket, &c, 1,
             k_nSteamNetworkingSend_Reliable, nullptr) != k_EResultOK) failed = true;
     }
     void poll() {
         SteamAPI_RunCallbacks();
-        if (!link || failed) return;
+        if (failed) return;
+        if (link) receive(link, listener != 0);
+        if (outgoing) receive(outgoing, false);
+    }
+    void receive(HSteamNetConnection socket, bool server) {
         SteamNetworkingMessage_t *msg = nullptr;
-        int n = SteamNetworkingSockets()->ReceiveMessagesOnConnection(link, &msg, 1);
+        int n = SteamNetworkingSockets()->ReceiveMessagesOnConnection(socket, &msg, 1);
         if (n < 0) failed = true;
         if (n != 1) return;
         char value = msg->m_cbSize == 1 ? *static_cast<char*>(msg->m_pData) : 0;
         msg->Release();
-        if (listener && value == 'Q') send('R');
-        else if (!listener && value == 'R') { send('A'); done = !failed; }
-        else if (listener && value == 'A') done = true;
+        if (server && value == 'Q') send(socket, 'R');
+        else if (!server && value == 'R') { send(socket, 'A'); done = !failed && !local; }
+        else if (server && value == 'A') done = true;
         else failed = true;
     }
 };
@@ -106,9 +120,9 @@ void Probe::changed(SteamNetConnectionStatusChangedCallback_t *ev) {
         }
         link = ev->m_hConn;
     }
-    if (link != ev->m_hConn) return;
+    if (link != ev->m_hConn && outgoing != ev->m_hConn) return;
     std::cout << "state=" << info.m_eState << " relayPOP=" << info.m_idPOPRelay << std::endl;
-    if (info.m_eState == k_ESteamNetworkingConnectionState_Connected && !listener) send('Q');
+    if (info.m_eState == k_ESteamNetworkingConnectionState_Connected && (!listener || outgoing == ev->m_hConn)) send(ev->m_hConn, 'Q');
     if (info.m_eState == k_ESteamNetworkingConnectionState_ClosedByPeer ||
         info.m_eState == k_ESteamNetworkingConnectionState_ProblemDetectedLocally) {
         std::cerr << info.m_szEndDebug << std::endl;
@@ -125,12 +139,17 @@ int main(int argc, char **argv) {
         std::cerr << "Wrong app, offline, or no qualifying subscription\n"; return 2;
     }
     auto me = SteamUser()->GetSteamID();
+    if (!me.IsValid() || SteamApps()->GetAppOwner() != me) return 2;
     std::cout << "SteamID=" << me.ConvertToUint64() << std::endl;
     if (!SteamNetworkingSockets() || !SteamNetworkingUtils() || !SteamMatchmaking()) return 3;
     SteamNetworkingUtils()->InitRelayNetworkAccess();
     Probe p;
     std::string mode = argc > 1 ? argv[1] : "status";
-    if (mode != "status") {
+    if (mode == "self") {
+        p.local = true;
+        p.peer = me;
+        p.host(false);
+    } else if (mode != "status") {
         if (argc < 3) return 4;
         try {
             p.peer = CSteamID(std::stoull(argv[2]));
@@ -141,7 +160,7 @@ int main(int argc, char **argv) {
             else return 4;
         } catch (const std::exception &) { return 4; }
     }
-    auto deadline = std::chrono::steady_clock::now() + (mode == "status" ? 15s : 180s);
+    auto deadline = std::chrono::steady_clock::now() + (mode == "status" ? 15s : p.local ? 25s : 180s);
     int last = -999;
     while (!p.failed && !p.done && std::chrono::steady_clock::now() < deadline) {
         p.poll();

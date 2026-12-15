@@ -21,24 +21,35 @@ inside the intended Steam launch environment separately from a Linux helper.
 ## Probe
 
 Valve's [SDK package](https://partner.steamgames.com/doc/sdk) supplies the
-headers and link library. No steam_api.h was found locally and the download
-page requires Steamworks access. CMake detected GNU 16.2.1 and stopped at
-the SDK precondition. The C++ source is uncompiled. No second owner on
-a separate network is available. No service call was attempted.
+headers and link library. The first configure failed because no SDK was installed. With the user-supplied
+1.65 SDK (archive SHA-256
+8c42792e09100988e31e3dc069de2eb1bc60702a0445bb37298ba0c54067c202),
+CMake and GNU C++ 16.2.1 built the Linux x86-64 probe. SDK interfaces
+are SteamMatchMaking009, SteamNetworkingSockets013 and SteamNetworkingUtils004.
+These versions refer only to the probe.
 
-| Test | Status |
+| Test | Observed under the Linux Steam client |
 |---|---|
-| 1–3 Init, local SteamID, current subscription | Blocked by SDK. Verify both owners independently |
-| 4–5 Create, discover, join, invite | Untested, requires a second owner for joining |
-| 6–8 Sockets availability, listen, connect | Untested |
-| 9 Reliable request, response and acknowledgment | Untested |
-| 10 Relay readiness and selected route | Untested |
-| 11 Separate networks without forwarded ports | Blocked by second owner/network |
+| 1–3 Init, local SteamID, license | Passed. Logged in, subscribed, app owner equals current user, no family loan or free weekend |
+| 4 Create | Friends-only lobby created and left. No invitations sent |
+| 5 Discovery and join | Pending second owner |
+| 6–8 Sockets, CreateListenSocketP2P, ConnectP2P | Valid handles and connected callbacks on both ends of a same-account self-connection |
+| 9 Reliable exchange | Query, response and acknowledgment received locally |
+| 10 Relay | Status 100, 25 valid relays, 2 great. Self-connection reported relay POP 0 |
+| 11 Separate networks | Pending second owner and separate network |
+
+The self test uses the real lobby and P2P API, with both endpoints in
+one process. It does not test remote authentication, NAT traversal, invitation
+launch, discovery, public listing, relay routing, a second owner or Proton.
+No public lobby was opened. No AppID-specific denial was observed.
 
 With authorized developer access, configure using
 `cmake -S probes/steam -B build/steam -DSDK=/absolute/path/to/sdk`
 and `cmake --build build/steam`. Run each helper from an authorized Steam
-context for 1169100. The probe supplies no AppID override.
+context for 1169100. For local development only, run from build/steam with steam_appid.txt
+containing 1169100, as in this test. Never package that file. Run
+`./gaz_probe status` for relay readiness and `./gaz_probe self` for
+a transient friends-only lobby and local exchange.
 Run `gaz_probe status` on each machine. Check [initialization prerequisites](https://partner.steamgames.com/doc/sdk/api)
 and verify the account holds its own license. A subscription check alone
 does not authenticate a remote peer. Keep IDs and logs private.

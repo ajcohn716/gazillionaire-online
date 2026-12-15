@@ -75,6 +75,34 @@ game mutations or arbitrary invocation over IPC. Steam launch options and
 depot publication under the original AppID require the publisher or a partner
 granted the relevant app management rights. No evidence yet shows a
 publisher-only switch blocking ordinary client P2P. Confirm intended use
-with LavaMind before distribution. Defer SteamTransport until both peers
-pass. Keep direct TCP independent and restrict Internet testing to a private
+with LavaMind before distribution. Gate release of SteamTransport on a successful two-owner test. Keep direct TCP independent and restrict Internet testing to a private
 VPN or authenticated encrypted tunnel.
+
+## Experimental Linux transport
+
+The optional SteamTransport implements GameTransport for a separately
+launched local helper. The helper forwards one bounded length-prefixed
+frame per reliable Steam message. Its local connections bind to loopback.
+The AIR server still authenticates the invitation and owns every mutation.
+Neither AIR nor the TCP server loads a Steam library. The Linux experiment
+uses temporary TCP ports for Wine interoperability. Use private pipes or
+authenticate IPC before use on shared machines. The first local connector
+can occupy the test socket. Never use the experiment for sensitive sessions.
+
+After configuring the SDK and development AppID above and building online,
+run `GAZ_STEAM_TEST=1 tests/market.sh` with Steam running and a licensed
+owner signed in. This explicitly opts in to a temporary friends-only lobby.
+The runner starts the Linux C++ helper with bridge-self, reads its loopback
+port from stdout and launches an independent AIR client in Wine. It requires
+matching counts on both Steam endpoints and the same final game save hash
+as the direct test. The 2026-12-15 run passed four requests and four
+responses (authenticate, buy, replay, sell) through real Steam sockets
+on one account. The helper closed the listener and left the lobby.
+
+The experimental two-owner modes are `bridge-host GUEST_ID AIR_PORT`
+and `bridge-join HOST_ID LOBBY_ID`. They have not been tested.
+The helper accepts only the expected lobby member, and carries no Steam
+identity in the game protocol. Production needs an authenticated binding
+between that identity and the assigned slot. Test time limits apply.
+There is no Windows bridge, in-game lobby integration, invite launch handler
+or evidence of a relayed remote payload yet.

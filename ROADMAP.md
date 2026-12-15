@@ -9,7 +9,8 @@
   Virtual-display checks reached the first single-player turn and a Week 1
   two-human market purchase and sale. No complete offline match yet.
 * **Steam feasibility partial.** SDK 1.65, ownership, friends-only lobby,
-  relay readiness and reliable self-P2P passed. Need another owner on another
+  relay readiness and reliable self-P2P passed. Experimental Linux sidecar
+  carried four requests and replies between AIR processes on the same account. Need another owner on another
   network for discovery, invites, remote exchange and relay verification.
   [Details](docs/steamworks-feasibility.md).
 * **1 — Characterization in progress.** Candidate scan and screen review

@@ -8,7 +8,16 @@
 #include <thread>
 using namespace std::chrono_literals;
 
+#ifdef __linux__
+#include "bridge.h"
+#endif
+
 struct Probe {
+#ifdef __linux__
+    bool bridge = false;
+    int port = 0;
+    Bridge hostPipe, clientPipe;
+#endif
     CSteamID lobby, peer;
     HSteamListenSocket listener = k_HSteamListenSocket_Invalid;
     HSteamNetConnection link = k_HSteamNetConnection_Invalid;
@@ -87,6 +96,20 @@ struct Probe {
     void poll() {
         SteamAPI_RunCallbacks();
         if (failed) return;
+#ifdef __linux__
+        if (bridge) {
+            failed = !hostPipe.pump() || !clientPipe.pump();
+            if (clientPipe.closed || hostPipe.closed) {
+                done = true;
+                std::cout << "IPC sent/received: host " << hostPipe.sent << "/" << hostPipe.received
+                          << ", client " << clientPipe.sent << "/" << clientPipe.received << std::endl;
+                if (local && (!hostPipe.sent || !clientPipe.sent ||
+                    hostPipe.sent != clientPipe.received || clientPipe.sent != hostPipe.received))
+                    failed = true;
+            }
+            return;
+        }
+#endif
         if (link) receive(link, listener != 0);
         if (outgoing) receive(outgoing, false);
     }
@@ -122,6 +145,13 @@ void Probe::changed(SteamNetConnectionStatusChangedCallback_t *ev) {
     }
     if (link != ev->m_hConn && outgoing != ev->m_hConn) return;
     std::cout << "state=" << info.m_eState << " relayPOP=" << info.m_idPOPRelay << std::endl;
+#ifdef __linux__
+    if (bridge && info.m_eState == k_ESteamNetworkingConnectionState_Connected) {
+        if (listener && ev->m_hConn == link) failed = !hostPipe.start(link, port);
+        else failed = !clientPipe.start(ev->m_hConn, 0);
+        return;
+    }
+#endif
     if (info.m_eState == k_ESteamNetworkingConnectionState_Connected && (!listener || outgoing == ev->m_hConn)) send(ev->m_hConn, 'Q');
     if (info.m_eState == k_ESteamNetworkingConnectionState_ClosedByPeer ||
         info.m_eState == k_ESteamNetworkingConnectionState_ProblemDetectedLocally) {
@@ -145,6 +175,17 @@ int main(int argc, char **argv) {
     SteamNetworkingUtils()->InitRelayNetworkAccess();
     Probe p;
     std::string mode = argc > 1 ? argv[1] : "status";
+#ifdef __linux__
+    if (mode == "bridge-self" || mode == "bridge-host" || mode == "bridge-join") {
+        p.bridge = true;
+        mode = mode.substr(7);
+        if (mode != "join") {
+            if (argc != (mode == "self" ? 3 : 4)) return 4;
+            try { p.port = std::stoi(argv[argc-1]); } catch (const std::exception &) { return 4; }
+            if (p.port < 1024 || p.port > 65535) return 4;
+        }
+    }
+#endif
     if (mode == "self") {
         p.local = true;
         p.peer = me;

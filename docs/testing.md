@@ -28,3 +28,8 @@ commands, turn order, resources, stale and replayed actions, reconnect and
 the final serialized hash. It does not complete a match or test a remote UI.
 The two-client smoke uses synthetic initialization and real game handlers.
 Keep credentials, test logs and all screenshots under ignored build storage.
+
+To opt into the separate single-account Steam sidecar experiment, follow
+[the probe setup](steamworks-feasibility.md#experimental-linux-transport).
+Default tests never call Steam. The AIR peer is a scripted client with no
+rendered UI. Private test files are written inside a temporary build directory.

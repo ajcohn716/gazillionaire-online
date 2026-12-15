@@ -44,5 +44,10 @@ to advance turns. The ordinary game UI still uses its original handlers.
 
 Separate the local authority from future client presentation. Only project
 the caller's private data. A listen host is trusted. Keep network framing
-outside gameplay and require evidence from independent owners before adding
+outside gameplay and require evidence from independent owners before releasing
 a [Steam backend](steamworks-feasibility.md).
+
+The independent AIR test peer selects TcpTransport directly or the experimental
+SteamTransport. The latter talks only to a local C++ relay with one expected
+Steam peer. Both implement GameTransport. The production decision remains
+open until two authorized owners can exercise session establishment.

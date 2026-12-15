@@ -18,7 +18,7 @@ package {
             var parts:Array = input.readUTFBytes(input.bytesAvailable).split(" ");
             input.close();
             session = parts[1];
-            transport = new TcpTransport("127.0.0.1", int(parts[0]));
+            transport = parts[3] == "steam" ? new SteamTransport(int(parts[0])) : new TcpTransport("127.0.0.1", int(parts[0]));
             transport.open(function():void { send("hello " + parts[2]); }, reply,
                            function():void { NativeApplication.nativeApplication.exit(4); });
         }

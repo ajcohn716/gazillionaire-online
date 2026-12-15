@@ -1,5 +1,6 @@
 """Exercise original AS3 handlers through local dispatch and two TCP clients."""
 import os
+from contextlib import contextmanager
 from pathlib import Path
 import shutil
 import socket
@@ -138,6 +139,37 @@ def exercise(lines):
         send(resumed, 'sell 4 3 0', 'ok 4 0 100000 0')
 
 
+@contextmanager
+def endpoint(invitation, work):
+    if os.getenv("GAZ_STEAM_TEST") != "1":
+        yield invitation
+        return
+    port, session, key = invitation.split()
+    probe = ROOT/'build/steam/gaz_probe'
+    log = work/'sidecar.log'
+    with log.open('w') as output:
+        process = subprocess.Popen([probe, 'bridge-self', port], cwd=probe.parent,
+                                   stdout=output, stderr=subprocess.STDOUT)
+        try:
+            for _ in range(200):
+                ports = [line[4:] for line in log.read_text().splitlines() if line.startswith('ipc=')]
+                if ports:
+                    break
+                if process.poll() is not None:
+                    raise RuntimeError("Steam probe initialization failed")
+                time.sleep(.05)
+            else:
+                raise TimeoutError('Steam sidecar')
+            yield f"{int(ports[0])} {session} {key} steam"
+            if process.wait(10) or "host 4/4, client 4/4" not in log.read_text():
+                raise RuntimeError("Steam frame counts or process status incorrect")
+            print("PASS: 4 requests and 4 replies crossed Steam P2P on one account")
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(5)
+
+
 def main():
     with tempfile.TemporaryDirectory(dir=ROOT/'build') as directory:
         work = Path(directory)
@@ -161,9 +193,10 @@ def main():
             else:
                 raise TimeoutError('AIR setup')
             exercise(data.splitlines())
-            (child/'invitation').write_text(data.splitlines()[0])
-            subprocess.run(['wine', SDK/'bin/adl.exe', '-profile', 'extendedDesktop',
-                            win(child/'app.xml'), win(child)], timeout=30, check=True)
+            with endpoint(data.splitlines()[0], work) as invitation:
+                (child/'invitation').write_text(invitation)
+                subprocess.run(['wine', SDK/'bin/adl.exe', '-profile', 'extendedDesktop',
+                                win(child/'app.xml'), win(child)], timeout=30, check=True)
             if (child/'passed').read_text() != 'PASS':
                 raise RuntimeError("AIR peer did not finish")
             (work/'stop').touch()

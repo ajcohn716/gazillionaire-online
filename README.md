@@ -3,6 +3,10 @@ Gazillionaire \
 ======
 Reconstructs the Steam AIR/Flex release of Gazillionaire.
 
+For the experimental two-player mod see the [online build](docs/online-kit.md),
+[host and join guide](docs/play-online.md), [private server](docs/deployment.md)
+and [verified milestones](ROADMAP.md). The commands below build the offline game.
+
 ```bash
 tools/export_all.sh "/path/to/Gazillionaire"
 tools/fetch_sdk.sh

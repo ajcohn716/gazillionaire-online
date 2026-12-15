@@ -1,6 +1,6 @@
 # Gazillionaire Online progress
 
-2026-12-15, upstream 7667c9f. No release or deployment.
+2026-12-15, upstream 7667c9f. No publication or deployment.
 
 * **0 — Reconstruction verified.** Portable FFDec flashlib changed casts.
   Isolated export restored checksums. Nine tests, 9,120 scoped bodies,
@@ -26,8 +26,9 @@
   Human full-match and native Windows tests remain open.
 * **5 — Recovery in progress.** Market checkpoints and deterministic
   full-match replay passed orderly restart. Listen UI sessions are in memory.
-* **6–7 — Pending.** Validate cross-network transport, migration, installer,
-  uninstall and release packaging.
+* **6–7 — Local [source kit](docs/online-kit.md).** Verify the archive with
+  `tests/source-kit.sh`. Cross-network transport, migration, clean-machine
+  installation and uninstall trials are pending.
 
 ## Full turn driver
 

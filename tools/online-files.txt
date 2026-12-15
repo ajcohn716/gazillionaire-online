@@ -69,6 +69,7 @@ probes/steam/bridge.h
 probes/steam/main.cpp
 probes/steam/test-steam.sh
 tests/AirPeer.as
+tests/WindowsSetupTest.cs
 tests/client-lobby.sh
 tests/client.sh
 tests/compare-actions.sh
@@ -86,6 +87,8 @@ tests/match/Strategy.as
 tests/match/check_transitions.py
 tests/match/run.py
 tests/source-kit.sh
+tests/windows-setup.sh
+tools/WindowsSetup.cs
 tools/action_coverage.py
 tools/action_inventory.py
 tools/align_methods.py
@@ -129,6 +132,7 @@ tools/online-files.txt
 tools/overlay.py
 tools/package_online.py
 tools/package_source.py
+tools/package_windows.py
 tools/paths.py
 tools/paths.sh
 tools/play-online.sh
@@ -141,3 +145,4 @@ tools/verify.sh
 tools/verify_methods.py
 tools/verify_pcode.py
 tools/verify_runtime.sh
+tools/windows_build.py

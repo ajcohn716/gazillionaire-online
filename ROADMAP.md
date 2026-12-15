@@ -162,3 +162,15 @@ purchased installation, including a path with spaces. Both builds matched
 9,120 scoped bodies and 666,482 code bytes. A muted virtual-display test
 of the resulting client created a local lobby and a TCP guest joined and
 readied. Native Windows and remote human play remain open.
+
+## Windows setup wizard · 2026-12-15
+
+Compiled an unsigned x64 WinForms EXE with an embedded project source
+archive and separate SHA-256. Under Mono the UI opened on a virtual
+display, tunnel input checks passed, and the wizard downloader fetched,
+hash-checked and extracted all five vendor ZIPs from a cold cache. Also
+tested cached extraction. The isolated Wine builds above used the Windows
+toolchain, including one run from the wizard's extracted payload.
+Still need native Windows end-to-end setup, Steam library detection,
+launcher persistence, Windows OpenSSH forwarding, firewall and DPI checks,
+and a two-owner remote match. No public release.

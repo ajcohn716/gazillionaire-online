@@ -4,6 +4,41 @@ The release gate is a complete game played by people. Automated matches
 have finished. Human acceptance and remote Steam support are still open.
 Keep the source kit and all test data private.
 
+## Start here on Windows
+
+1. Use 64-bit Windows 10 or 11 with .NET Framework 4.8, your own installed
+   Steam copy and 4 GB of free space on your profile drive. Close the game.
+   Keep the setup EXE in a private folder. It doubles as your launcher.
+   This unsigned playtest requires a trusted copy. Check its SHA-256 against
+   the organizer's separate checksum. Do not disable Windows protections.
+2. Double-click **gazillionaire-online-0.1.0-alpha.1-setup.exe**.
+   If detection misses your library, use **Browse** and select
+   Gazillionaire.swf in the Steam game folder.
+3. Choose **Install and verify**. The wizard downloads about 690 MiB of
+   portable Python, Temurin JDK, FFDec, Flex and AIR from their distributors.
+   Their own licenses apply. It verifies the archives, builds from your
+   game and checks the original bytecode before creating the multiplayer
+   client. No administrator account, Linux or WSL is needed.
+4. Choose **Play**. For a local trial select **Second local window** too.
+   Enable Diagnostics in both windows, create a two-player Novice lobby,
+   copy Seat 2's invitation and use **Join game** in the second window.
+   Ready both seats, then start from the first window.
+5. For remote play the organizer must arrange a trusted SSH login, key
+   and verified host key in advance. With Windows OpenSSH Client installed,
+   enter user@host and the invitation's first number in the wizard. Choose
+   **Connect tunnel**. Keep the wizard open. Paste the full invitation only
+   into the game's join field. An existing [private tunnel](play-online.md)
+   also works. Keep public firewall access disabled. Steam invitations are
+   experimental and the Linux game bridge is separate.
+
+For help, use **Save setup report**. This records the version, OS reported
+by the runtime, setup stage and error type. Keep setup.log and local files
+private. Retry after a failed download. Reopen the same EXE to play later.
+Record Windows version, scaling, audio and resume results. To uninstall,
+close both windows and the wizard, preserve any private saves, then remove
+only the wizard EXE and its own %LOCALAPPDATA%\GazOnline folder.
+AIR application storage is separate.
+
 ## Start here on Linux
 
 1. Use your own installed copy of Gazillionaire on Steam. Close it.
@@ -76,7 +111,7 @@ game data. Never send a game folder, match log, SDK or Wine prefix.
 |---|---|
 | Arch Linux + Wine | Local launcher lobby and scripted two-window game passed. Check fresh prerequisites, cold SDK downloads and manual play. |
 | Arch Linux + Valve Proton 10 | Standalone Proton runtime passed the normal launcher lobby. Steam-managed launch and overlay are open. |
-| Native Windows | Local staging checked on Linux. Native AIR execution, display, persistence and firewall behavior need Windows. |
+| Native Windows | Windows build and lobby tested under Wine. Wizard tested separately under Mono. Native AIR execution, display, persistence and firewall behavior need Windows. |
 | Debian and unprivileged Proxmox LXC | Local Wine dedicated recovery tested. Both target systems still need [installation and restart checks](deployment.md). |
 | Linux Steam helper | One-account self-test only. Two separate owners and networks required for all remote results. |
 
@@ -91,15 +126,3 @@ not validate publisher launch settings or invitation handling for 1169100.
 ```bash
 GAZ_PROTON="$HOME/.local/share/Steam/steamapps/common/Proton 10.0/proton" tests/client-lobby.sh
 ```
-
-For a native Windows trial the same owner must first run the verified
-[Linux build](online-kit.md) using their own files, then run
-`python3 tools/stage_windows.py` in the checkout. Use a private folder
-on that owner's Windows computer containing Start Windows.cmd, the staged
-build/windows folder and their local sdk folder with bin/adl.exe and its
-runtime. Keep the layout intact. Never send the staged files to a tester.
-Double-click **Start Windows.cmd**, choose 1 and repeat with 2. Verify the
-checklist over local TCP first, then an existing trusted tunnel. Keep public
-firewall access disabled. Record Windows version, DPI scaling and whether
-resume works after restarting both processes. The Windows probe checks
-connectivity only. The game bridge currently requires Linux.

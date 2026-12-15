@@ -53,6 +53,18 @@ migration between versions. Keep your working build alongside its saves.
   extracted directory and disposable prefixes. Data outside it, including
   a custom GAZ_DATA_DIR, stays in place. The Steam installation is unchanged.
 
+## Windows packaging
+
+On a maintainer machine with Python 3 and Mono mcs, run
+`tests/windows-setup.sh` to compile the Windows EXE, write its SHA-256
+under build/releases and check tunnel inputs. To exercise downloads and
+extraction, provide a cache directory and a fresh disposable output path,
+for example `tests/windows-setup.sh build/win-cache build/win-stage`.
+The embedded payload includes the MIT license and reviewed text sources.
+Only share the EXE and its checksum privately. The downloaded tools and
+reconstructed client stay on the owner's machine. See the
+[Windows guide](alpha-qa.md#start-here-on-windows).
+
 ## Maintainers
 
 Run `python3 tools/package_online.py` to produce a local archive and SHA-256

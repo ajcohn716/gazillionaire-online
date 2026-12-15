@@ -24,7 +24,7 @@ def inputs():
         if name not in ('Play Online', 'Start Windows.cmd', 'LICENSE', 'README.md', 'ROADMAP.md', '.gitignore'):
             if name.split('/')[0] not in ('tools','tests','docs','deploy','multiplayer','probes'):
                 raise ValueError(f'Unexpected source directory {name}')
-            if path.suffix not in {'.as','.mxml','.py','.sh','.java','.cmd','.cpp','.h',
+            if path.suffix not in {'.as','.mxml','.py','.sh','.java','.cmd','.cs','.cpp','.h',
                                    '.md','.xml','.service','.json','.txt','.tsv'}:
                 raise ValueError(f'Unexpected source type {name}')
         data = path.read_bytes()

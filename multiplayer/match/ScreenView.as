@@ -48,11 +48,25 @@ package {
                     break;
                 case "Confirm": case "YesNoNew": case "Choice":
                     title = screen == "Choice" ? "Travel event" : "Confirm";
-                    add("Yes","yes"); add("No","no"); break;
+                    add("Yes","yes"); add("No","no");
+                    if (screen == "YesNoNew" && ControlCatalog.available(a,"frm_YesNoNew_button_x"))
+                        add("Cancel","cancel");
+                    break;
                 case "NotesNew":
                     title = "Company name"; add("Use default name","next"); break;
                 case "AmountNew":
                     title = "Enter amount"; add("Confirm amount","amount"); add("Cancel","cancel"); break;
+                case "File":
+                    plain = false;
+                    title = "Company options";
+                    lines.push("Choose Shortcuts to change automated actions for your company.");
+                    break;
+                case "Quick":
+                    title = "Company shortcuts";
+                    break;
+                case "DistanceChart":
+                    for (i=0;i<7;++i) add(planet(i),"chart",i);
+                    break;
                 case "MainMenu":
                     plain = false;
                     title = planet(p.planet);
@@ -99,7 +113,10 @@ package {
                     break;
                 case "WinGame3":
                     if (a.frm_WinGame3_button_ok.visible) add("Finish","next");
-                    else add("Retire","no");
+                    else {
+                        if (a.frm_WinGame3_button_yes.visible) add("Keep playing","yes");
+                        if (a.frm_WinGame3_button_no.visible) add("Retire","no");
+                    }
                     break;
                 case "Graph": case "Opponents": case "Finance": case "PlayerTurn": case "PlayerTurn2":
                 case "Bankrupt1": case "Bankrupt2": case "Travel2": case "Travel3": case "Travel4":
@@ -107,6 +124,7 @@ package {
                     add("Continue","next"); break;
             }
             if (plain) collect(panel,lines);
+            if (screen == "Travel6") lines.push(a.frm_Travel6_extra_label.text);
             var list:Array = ControlCatalog.controls(screen);
             for (i=0;i<list.length;++i) {
                 if (!ControlCatalog.available(a,list[i])) continue;

@@ -87,6 +87,7 @@ tools/action_inventory.py
 tools/align_methods.py
 tools/app.xml
 tools/audit_residuals.py
+tools/binding_audit.py
 tools/bootstrap.sh
 tools/build-client.sh
 tools/build-online.sh

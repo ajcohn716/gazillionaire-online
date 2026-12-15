@@ -14,10 +14,11 @@ package {
         public var trades:int;
         private var busy:Boolean;
 
-        public function TurnAuthority(app:Object, fixtureSeed:uint = 0, level:int = 2) {
+        public function TurnAuthority(app:Object, fixtureSeed:uint = 0, level:int = 2, players:int = 2) {
             a = app;
             a.sound_enabled = false;
             seed = fixtureSeed;
+            if ("matchControlled" in a) a.matchControlled = true;
             if (seed) a.matchDraws(draw);
             switch (level) {
                 case 2: a.__frm_Level_button_novice_click(null); break;
@@ -28,7 +29,9 @@ package {
                 default: throw new Error("unsupported level");
             }
             settle();
-            a.__frm_HowManyPlayers_2_click(null);
+            if (players < 2 || players > 6) throw new Error("unsupported seat count");
+            a.frm_HowManyPlayers_setNumPlayers(players);
+            while (last.length < players) last.push(0);
             settle();
         }
 
@@ -117,7 +120,7 @@ package {
             if (expected != revision) return "stale";
             if (arg < 0 || (arg != 0 && action != "ship" && action != "travel" &&
                 action != "trade" && action != "amount" && action != "control" &&
-                action != "planet" && action != "replace" && action != "select" && action != "store" && action != "target")) return "invalid";
+                action != "chart" && action != "planet" && action != "replace" && action != "select" && action != "store" && action != "target")) return "invalid";
             busy = true;
             try {
                 var before:String = phase;
@@ -136,6 +139,14 @@ package {
             var next:Boolean = action == "next";
             var p:Object = game.p[owner];
             if (action == "control") return ControlCatalog.apply(a,screen,n);
+            // Scripted aliases must satisfy the same visibility gates as buttons.
+            if (screen == "MainMenu") {
+                var key:String = action == "market" ? "marketplace" : action;
+                if (action != "depart" && ["marketplace","passengers","crew","fuel","zinn"].indexOf(key) == -1)
+                    return false;
+                var button:String = action == "depart" ? "leave_planet" : "button_"+key;
+                if (!ControlCatalog.available(a,"frm_MainMenu_"+button)) return false;
+            }
             switch (screen) {
                 case "Planets":
                     if (action == "planet" && n <= 6) a.frm_Planets_select_planet(n);
@@ -236,6 +247,9 @@ package {
                     else if (action == "back") a.__frm_Fuel_button_continue_click(null);
                     else return false;
                     break;
+                case "DistanceChart":
+                    if (action != "chart" || n > 6) return false;
+                    a.frm_DistanceChart_choose_planet(n); break;
                 case "LeavePlanet":
                     if (action != "travel" || n > 6 || n == p.planet) return false;
                     a.frm_LeavePlanet_select_planet(n); break;
@@ -253,7 +267,9 @@ package {
                     if (!next || !a.frm_HelpNew_button_x.visible) return false;
                     a.__frm_HelpNew_button_x_click(null); break;
                 case "YesNoNew":
-                    if (action == "yes") a.doYesNo_yes();
+                    if (action == "cancel" && ControlCatalog.available(a,"frm_YesNoNew_button_x"))
+                        a.__frm_YesNoNew_button_x_click(null);
+                    else if (action == "yes") a.doYesNo_yes();
                     else if (action == "no") a.doYesNo_no();
                     else return false;
                     break;
@@ -276,7 +292,8 @@ package {
                     a.__frm_WinGame2_button_ok_click(null); break;
                 case "WinGame3":
                     finalRound = game.turn;
-                    if (action == "no" && a.frm_WinGame3_button_no.visible) a.frm_WinGame3_no();
+                    if (action == "yes" && a.frm_WinGame3_button_yes.visible) a.frm_WinGame3_yes();
+                    else if (action == "no" && a.frm_WinGame3_button_no.visible) a.frm_WinGame3_no();
                     else if (next && a.frm_WinGame3_button_ok.visible) a.frm_WinGame3_ok();
                     else return false;
                     break;

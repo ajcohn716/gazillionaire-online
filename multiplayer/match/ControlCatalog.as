@@ -3,7 +3,9 @@ package {
     // one build and scoped by screen. A peer supplies only a numeric index.
     public final class ControlCatalog {
         private static const buttons:Object = {
-            MainMenu:"marketplace supply warehouse passengers ad crew tax insure explore stock money bank loan zinn fuel",
+            MainMenu:"marketplace supply warehouse passengers ad crew tax insure explore stock money bank loan zinn fuel options",
+            File:"shortcuts continue",
+            Quick:"buy warehouse deposit bank borrow passengers ad crew tax insurance fuel journey explore continue all",
             AmountNew:"lower middle upper",
             Bank:"deposit deposit_max withdraw withdraw_max continue",
             Loan:"borrow borrow_max repay repay_max continue",

@@ -6,10 +6,34 @@ checks every compiled click callback against the descriptor list and every
 catalog entry against its getter and click handler. No original code is copied
 into this document. The pinned build has 519 click bindings, 141 rollovers,
 141 rollouts, 55 show, 30 hide, 22 mouse-down, two each of mouse-up, mouse-move
-and key-down, and three change bindings. 306 clicks have a mapped operation
-or equivalent. 213 are unmapped, including duplicate visual targets, help,
-file operations and unimplemented paths. These counts measure bindings,
-not unique game rules or verified branches.
+and key-down, and three change bindings. The audit checks that 519 unique
+click callbacks have a disposition, failing on unclassified operations. Each
+row in [the generated local table](../build/action-coverage.tsv) includes
+classification and the primary callback for a duplicate. Run the generator
+in a prepared checkout to see individual rows. No generated game code is
+included in the kit.
+
+| Classification | Bindings | Treatment |
+|---|---:|---|
+| Authoritative gameplay mutation | 240 | Includes pending input, setup and transitions which can trigger game logic |
+| Read-only gameplay information | 74 | Includes host-managed report state, help and exits from reports |
+| Client-local presentation or navigation | 9 | Static text reveals, including arrival details |
+| Offline-exclusive functionality | 47 | Original shell, local saves, tutorial, preferences, one-player launch |
+| Duplicate operation | 149 | Same screen and callback body after whitespace, this qualifier and sound cleanup normalization, or gated Continue label |
+| Dead or unreachable code | 0 | No assumption of dead code from missing test hits |
+
+There are 337 direct or equivalent mappings. Of 213 formerly unmapped
+bindings, 31 acquired mappings. The remaining 182 comprise 100 duplicates,
+47 offline controls, 26 help targets and nine text reveals. No independent
+online mutation is in that remainder. This is a static route audit. A
+mapped control can still fail a visibility check or enter an untested branch.
+The tutorial More action changes activation but requires the excluded
+tutorial level. The offline File shell is narrowed to Shortcuts and Back.
+Slot saves, web saves and destructive file actions are never accepted.
+Quick toggles run on the host because they affect deposits, costs and
+decisions. Travel6 extra text is folded into its report. Chart selections
+advance host display state only. Static help overlays remain outside the
+multiplayer interface.
 
 Each row gives the screen, UI event, entry point, direct calls, validation
 focus, possible writes, RNG reachability, default visibility, dispatch
@@ -31,7 +55,7 @@ resource tests and may produce a rejection dialog.
 | Operations | Pickup flag, ticket, fuel capacity and wages | Fares, wages, fuel, passengers |
 | Travel | Debt gates, destination, timer skip, auction, arrival and departure | Pass bids, bankruptcy, reports and decisions |
 | Scheduler | Human and opponent ordering, AI reports, week economy, net worth | Six AI, first winner and game exit |
-| Other operations | Stock, ads, special actions, taxes, insurance, exploration, charts | Catalog controls, branch coverage pending |
+| Other operations | Stock, ads, special actions, taxes, insurance, exploration, charts | Stocks, ads, insurance, tax notice, weather and charts in differential test |
 | Files and options | Local saves, web functions and preferences | Excluded from network dispatch |
 
 The tests cover one deterministic full path. Positive bids, alternate event
@@ -43,6 +67,37 @@ Planet replacement uses the original two screens. Only indices 0–6 select
 a system slot. In the replacement dialog index 0 retains it and 1–7 use
 the current alternatives. Continue is rejected while choosing. The amount
 presets only update the field. A separate confirmation executes doAmount.
-The 48-command comparison covers a replacement and the upper preset.
+The 127-command comparison covers a replacement and the upper preset.
 Row-specific counts for Market use explicit selections. The 307 quick trades
 use commodity IDs, so their transient row cannot be inferred from the log.
+
+## Non-click audit
+
+* The other 398 descriptor events have their own rows. The 55 show and 30
+  hide callbacks run inside the original host ViewStack. The visible popup
+  takes precedence. A nested ship confirmation and the alternative planet
+  list override their parent screen. Arrival, departure, payroll, interest,
+  auctions, debt gates and victory run through these original continuations.
+* The 141 rollovers, 141 rollouts, 22 mouse-down, two mouse-up and two
+  mouse-move bindings are pointer feedback and dragging. Static call
+  traversal found no direct simulation writes or random draws from these
+  roots. Three changes handle language and popup presentation.
+* The two Enter bindings in AmountNew and NotesNew can bypass the click
+  dispatcher. The generated online overlay disables their focus timers
+  and Enter handlers when attached to TurnAuthority. Other builds retain
+  their original code. Only the host loader creates the game and both
+  mouse flags are disabled. The joining client renders text and a bounded
+  button list. It has no application loader in its join path.
+* Travel1 owns the 20 ms timer. Its original fast path stops it and removes
+  the completion listener before selecting Travel2. The video timeouts
+  clear or refresh assets. Stage Escape affects fullscreen. Legacy URL
+  completions handle accounts and saves outside the Steam match path.
+  GameType, PlayerType and OpponentType have no timer registrations.
+* The authority drives Travel3's player order, opponent actions, week
+  advancement and victory checks. Two Gazillionaire and one PlayerType
+  random sites are asserted during overlay generation. Travel2 choices
+  use the selected layout's visible controls. WinGame3 now accepts the
+  original continue-after-victory branch as well as retirement. First winner
+  remains separate from current owner. Rare event combinations, continued
+  target escalation and every timer interleaving lack exhaustive runtime
+  verification. See [turns](TURNS.md) and [events](EVENTS.md).

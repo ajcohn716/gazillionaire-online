@@ -78,6 +78,54 @@ package {
             act("amount",1200);
             assertState(p.passTicketPrice == 1200);
             press("continue");
+            press("options");
+            assertState(core.phase=="File" && ControlCatalog.controls("File").length == 2);
+            press("shortcuts");
+            var names:Array = ["buy","warehouse","deposit","bank","borrow","passengers","ad",
+                "crew","tax","insurance","fuel","journey","explore"];
+            var flags:Array = ["Buy","Warehouse","Deposit","Bank","Loan","Passengers","Advertising",
+                "Crew","Tax","Insurance","Fuel","Travel","Explore"];
+            var initial:Array = [];
+            for (var j:int=0;j<flags.length;++j) {
+                var field:String = "quick"+flags[j];
+                initial.push(p[field]);
+                press(names[j]);
+                assertState(p[field] !== initial[j]);
+                press(names[j]);
+                assertState(p[field] === initial[j]);
+            }
+            press("all");
+            for each (var flag:String in flags) assertState(p["quick"+flag] === !initial[1]);
+            press("all");
+            for (j=0;j<flags.length;++j) if (p["quick"+flags[j]] !== initial[j]) press(names[j]);
+            press("continue"); press("continue");
+            act("depart");
+            press("distance");
+            for (j=0;j<7;++j) act("chart",j);
+            press("facility"); press("distance"); press("continue");
+            press("mainmenu");
+            assertState(core.phase=="MainMenu" && p.cash == cash);
+            press("money"); press("graph"); act("next"); press("continue");
+            press("explore"); press("weather"); press("return");
+            press("bank"); press("deposit"); act("cancel");
+            assertState(p.cash == cash && !p.savings);
+            press("continue");
+            press("tax"); press("pay"); act("next"); press("continue");
+            press("stock"); press("buy"); act("amount",1); act("next");
+            assertState(p.share[p.planet] == 1 && p.cash < cash);
+            press("sell"); act("amount",1); act("next");
+            assertState(!p.share[p.planet]);
+            press("show_next"); press("show_all"); press("show_shares"); act("next"); press("continue");
+            press("insure"); cash = p.cash; press("buy");
+            assertState(p.insurance && p.cash == cash - p.insuranceCost);
+            press("continue");
+            press("ad");
+            cash = p.cash + p.advertInvestedC + p.advertInvestedP;
+            act("control",3);
+            press("place_ad");
+            assertState(p.advertInvestedP == p.advertFixP && p.cash+p.advertInvestedC+p.advertInvestedP == cash);
+            press("continue");
+            assertState(core.phase=="MainMenu");
             trace("PASS finance, partial trade, warehouse, supply and fares",core.revision);
         }
     }

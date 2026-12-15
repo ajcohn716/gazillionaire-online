@@ -41,7 +41,19 @@ for path, count in ((game, 2), (out / 'PlayerType.as', 1)):
         if code.count(marker) != 1:
             raise ValueError("Unexpected AI scheduler")
         code = code.replace(marker, marker + '\n         if (MatchRandom.source != null) ++MatchRandom.aiTurns;')
-        code = code.replace(anchor, '''      public function matchDraws(source:Function) : void
+        # Never give the invisible authority keyboard focus or allow Enter
+        # to resolve a dialog without a validated, journalled command.
+        for control in ("AmountNew_amount", "NotesNew_notes"):
+            focus = f"setTimeout(this.frm_{control}.setFocus,10);"
+            handler = f"public function __frm_{control}_keyDown(param1:KeyboardEvent) : void\n      {{"
+            for site in (focus, handler):
+                if code.count(site) != 1:
+                    raise ValueError(f"Unexpected dialog callback {site}")
+            code = code.replace(focus, "if (!matchControlled) " + focus)
+            code = code.replace(handler, handler + "\n         if (matchControlled) return;")
+        code = code.replace(anchor, '''      public var matchControlled:Boolean = false;
+
+      public function matchDraws(source:Function) : void
       {
          MatchRandom.source = source;
          MatchRandom.aiTurns = 0;

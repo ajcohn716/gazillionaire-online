@@ -3,10 +3,12 @@ import csv
 import re
 from collections import Counter
 from paths import ROOT
+from binding_audit import classify
 
 # Equivalent original operations. Multiple visual targets may call the same
 # operation. Mark only the implemented dispatch paths, not sibling controls.
 HANDLED = {
+    'frm_DistanceChart_choose_planet': 'chart', 'frm_WinGame3_yes': 'yes',
     'frm_Planets_select_planet': 'planet', 'frm_Planets2_set_planet': 'replace',
     'frm_HowManyPlayers_setNumPlayers': 'setup', 'initializeGame': 'setup',
     'frm_Planets_continue': 'next', 'frm_Planets_randomize': 'randomize',
@@ -26,7 +28,7 @@ HANDLED = {
     'doYesNo_yes': 'yes', 'doYesNo_no': 'no', 'doNotes': 'next', 'doAmount': 'amount',
 }
 DIRECT = {
-    '__frm_AmountNew_button_x_click':'cancel',
+    '__frm_YesNoNew_button_x_click':'cancel', '__frm_AmountNew_button_x_click':'cancel',
     '__frm_ChooseShip2_no_click':'no', '__frm_Graph_button_continue_click':'next',
     '__frm_MainMenu_leave_planet_click':'depart', '__frm_Market_button_continue_click':'back',
     '__frm_Passengers_button_continue_click':'back', '__frm_Employee_button_continue_click':'back',
@@ -116,7 +118,7 @@ def generate(text, trace):
                     continue
                 if callee == 'doAmount' and 'button_ok' not in name: continue
                 if callee == 'initializeGame' and 'tutorial' in name: continue
-                if callee == 'frm_HowManyPlayers_setNumPlayers' and '_2_click' not in name: continue
+                if callee == 'frm_HowManyPlayers_setNumPlayers' and '_1_click' in name: continue
                 action = HANDLED[callee]
                 break
         if event == 'click' and 'frm_Warehouse_take_store' in calls[name]:
@@ -126,8 +128,8 @@ def generate(text, trace):
         equivalent = PHASE.get(screen,screen)
         if screen == 'Travel2' and action in ('yes','no'): equivalent = 'Choice'
         count = sum(n for (p,a,_),n in observed.items() if (p,a)==(equivalent,action))
-        if action in ('ship','travel','planet','replace','store','target'):
-            arg = re.search(r'(?:choose_ship|select_planet|set_planet|take_store|Supply_select)\((\d+)\)',routines[name])
+        if action in ('ship','travel','planet','replace','store','target','chart'):
+            arg = re.search(r'(?:choose_ship|select_planet|set_planet|take_store|Supply_select|choose_planet)\((\d+)\)',routines[name])
             count = observed[equivalent, action, arg[1]] if arg else 0
         if action == 'trade':
             # Quick commands name a commodity, not the transient display row.
@@ -156,9 +158,11 @@ if __name__ == '__main__':
     logs = [trace, ROOT/'build/actions.log']
     verified = [p.read_text() for p in logs if p.exists() and
                 ('COMPLETE ' in p.read_text() or 'PASS finance' in p.read_text())]
-    rows = list(generate((ROOT/'app/src/Gazillionaire.as').read_text(), '\n'.join(verified)))
+    source = (ROOT/'app/src/Gazillionaire.as').read_text()
+    rows = list(generate(source, '\n'.join(verified)))
+    print(classify(rows, {m[1]:m[0] for m in METHOD.finditer(source)}))
     with (ROOT/'build/action-coverage.tsv').open('w') as out:
         writer = csv.writer(out,delimiter='\t')
-        writer.writerow('phase event binding direct_calls validation possible_writes possible_rng visibility status intent equivalent_trace_count'.split())
+        writer.writerow('phase event binding direct_calls validation possible_writes possible_rng visibility status intent equivalent_trace_count classification disposition'.split())
         writer.writerows(rows)
     print(Counter(row[1] for row in rows))

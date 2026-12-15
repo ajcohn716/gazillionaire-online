@@ -15,8 +15,8 @@ using Microsoft.Win32;
 partial class Setup : Form {
     const string Game = "Gazillionaire.swf";
 #if STEAM_TEST
-    const string Version = "0.1.0-alpha.1-steam.2";
-    const int Extra = 126;
+    const string Version = "0.1.0-alpha.1-steam.3";
+    const int Extra = 144;
 #else
     const string Version = "0.1.0-alpha.1";
     const int Extra = 0;
@@ -184,6 +184,8 @@ partial class Setup : Form {
             else {
                 StopTunnel();
 #if STEAM_TEST
+                closing = true;
+                retry.Dispose();
                 StopSteam();
 #endif
             }
@@ -193,9 +195,13 @@ partial class Setup : Form {
             location.Text.Length == 0 ? "Browse to Gazillionaire.swf in your Steam installation." : "Steam copy found. Choose Install and verify.";
     }
 
-    void RefreshState() {
-        bool ready = File.Exists(Marker) && File.Exists(Path.Combine(Client, "GazOnline.swf"))
+    bool Installed() {
+        return File.Exists(Marker) && File.Exists(Path.Combine(Client, "GazOnline.swf"))
             && File.Exists(Path.Combine(Client, "Online.swf")) && File.Exists(Path.Combine(Root, "sdk/bin/adl.exe"));
+    }
+
+    void RefreshState() {
+        bool ready = Installed();
         install.Enabled = browse.Enabled = !busy && !ready;
         connect.Enabled = play.Enabled = second.Enabled = !busy && ready;
         progress.Style = busy ? ProgressBarStyle.Marquee : ProgressBarStyle.Blocks;
@@ -270,20 +276,40 @@ partial class Setup : Form {
             failure = e.GetType().Name + " " + e.HResult;
             status.Text = stage + " failed. " + e.Message;
         } finally { busy = false; RefreshState(); }
+#if STEAM_TEST
+        if (play.Enabled) EnableInvites();
+#endif
     }
 
     void Launch(string xml) {
         try {
 #if STEAM_TEST
-            if (xml == "app.xml" && steam == null && Provision()) {
-                Process.Start(new ProcessStartInfo(Path.Combine(Root, "python/python.exe"), "-X utf8 tools/lobby_host.py")
-                    { UseShellExecute = false, WorkingDirectory = Root, CreateNoWindow = true });
-                return;
+            if (xml == "app.xml") {
+                if (idleListener) StopSteam();
+                if (automatic || (steam == null && File.Exists(Path.Combine(SteamDir, "steam_appid.txt")) && Provision())) {
+                    TrackGame(Process.Start(new ProcessStartInfo(Path.Combine(Root, "python/python.exe"), "-X utf8 tools/lobby_host.py")
+                        { UseShellExecute = false, WorkingDirectory = Root, CreateNoWindow = true }));
+                    return;
+                }
             }
 #endif
-            Process.Start(new ProcessStartInfo(Path.Combine(Root, "sdk/bin/adl.exe"), "-profile extendedDesktop " + xml)
+            var child = Process.Start(new ProcessStartInfo(Path.Combine(Root, "sdk/bin/adl.exe"), "-profile extendedDesktop " + xml)
                 { UseShellExecute = false, WorkingDirectory = Client });
-        } catch (Exception e) { status.Text = e.Message; }
+#if STEAM_TEST
+            if (xml != "second.xml") TrackGame(child);
+            else child.Dispose();
+#else
+            child.Dispose();
+#endif
+        } catch (Exception e) {
+#if STEAM_TEST
+            if (automatic) {
+                StopSteam();
+                retry.Start();
+            }
+#endif
+            status.Text = e.Message;
+        }
     }
 
     internal static bool Valid(string user, string number) {

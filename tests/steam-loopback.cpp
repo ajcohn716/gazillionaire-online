@@ -1,6 +1,7 @@
 // Exercise actual platform sockets with an in-memory reliable message queue.
 // This test has no Steam login, lobby, SDK or external network dependency.
 #include <cassert>
+#include "../probes/steam/invite.h"
 #include <chrono>
 #include <deque>
 #include <iostream>
@@ -43,6 +44,18 @@ int port(SocketHandle fd) {
     return ntohs(addr.sin_port);
 }
 int main() {
+    Invite choice;
+    assert(!choice.accept(1, 42, 1, true));   // self
+    assert(!choice.accept(2, 42, 1, false));  // not a friend
+    assert(!choice.accept(2, 0, 1, true));
+    assert(!choice.matches(42, 2, true));
+    assert(choice.accept(2, 42, 1, true));
+    assert(!choice.accept(3, 43, 1, true));   // already pinned
+    assert(!choice.matches(43, 2, true) && !choice.matches(42, 3, true));
+    assert(!choice.matches(42, 2, false) && choice.matches(42, 2, true));
+    Invite fixed;
+    fixed.filter = 3;
+    assert(!fixed.accept(2, 42, 1, true) && fixed.accept(3, 42, 1, true));
     SocketRuntime runtime;
     assert(runtime.ready);
     const std::string session(48,'a'), key(48,'b'), nonce(48,'c');

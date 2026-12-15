@@ -11,6 +11,7 @@
 using namespace std::chrono_literals;
 
 #include "bridge.h"
+#include "invite.h"
 
 struct Probe {
     bool bridge = false, direct = false;
@@ -29,6 +30,12 @@ struct Probe {
     STEAM_CALLBACK(Probe, changed, SteamNetConnectionStatusChangedCallback_t);
     STEAM_CALLBACK(Probe, invited, GameLobbyJoinRequested_t);
     bool awaitingInvite = false;
+    Invite invitation;
+
+    bool isFriend(CSteamID id) const {
+        return id.IsValid() && id.BIndividualAccount() && SteamFriends() &&
+            SteamFriends()->HasFriend(id, k_EFriendFlagImmediate);
+    }
 
     void reportRoute(HSteamNetConnection handle) {
         SteamNetConnectionInfo_t info{};
@@ -97,7 +104,9 @@ struct Probe {
             failed = true; return;
         }
         lobby = CSteamID(r->m_ulSteamIDLobby);
-        if (SteamAPI_ISteamMatchmaking_GetLobbyOwner(SteamMatchmaking(), lobby.ConvertToUint64()) != peer.ConvertToUint64() ||
+        auto owner = SteamAPI_ISteamMatchmaking_GetLobbyOwner(SteamMatchmaking(), lobby.ConvertToUint64());
+        if (owner != peer.ConvertToUint64() ||
+            (invitation.sender && !invitation.matches(r->m_ulSteamIDLobby, owner, isFriend(peer))) ||
             std::string(SteamMatchmaking()->GetLobbyData(lobby, "gaz_probe")) != tag()) {
             failed = true; return;
         }
@@ -152,7 +161,11 @@ struct Probe {
 };
 
 void Probe::invited(GameLobbyJoinRequested_t *ev) {
-    if (!awaitingInvite || ev->m_steamIDFriend != peer || !ev->m_steamIDLobby.IsLobby()) return;
+    if (!awaitingInvite || !ev->m_steamIDLobby.IsValid() || !ev->m_steamIDLobby.IsLobby()) return;
+    auto sender = ev->m_steamIDFriend;
+    if (!invitation.accept(sender.ConvertToUint64(), ev->m_steamIDLobby.ConvertToUint64(),
+                           SteamAPI_ISteamUser_GetSteamID(SteamUser()), isFriend(sender))) return;
+    peer = sender;
     awaitingInvite = false;
     std::cout << "Invitation accepted from expected Steam friend" << std::endl;
     join(ev->m_steamIDLobby);
@@ -176,7 +189,16 @@ void Probe::changed(SteamNetConnectionStatusChangedCallback_t *ev) {
     }
     if (link != ev->m_hConn && outgoing != ev->m_hConn) return;
     std::cout << "state=" << info.m_eState << " relayPOP=" << info.m_idPOPRelay << std::endl;
-    if (info.m_eState == k_ESteamNetworkingConnectionState_Connected) reportRoute(ev->m_hConn);
+    if (info.m_eState == k_ESteamNetworkingConnectionState_Connected) {
+        if (invitation.sender && (info.m_identityRemote.GetSteamID() != peer ||
+            !invitation.matches(lobby.ConvertToUint64(),
+                SteamAPI_ISteamMatchmaking_GetLobbyOwner(SteamMatchmaking(), lobby.ConvertToUint64()),
+                isFriend(peer)))) {
+            failed = true;
+            return;
+        }
+        reportRoute(ev->m_hConn);
+    }
     if (bridge && info.m_eState == k_ESteamNetworkingConnectionState_Connected) {
         if (listener && ev->m_hConn == link) failed = !hostPipe.start(link, port);
         else failed = !clientPipe.start(ev->m_hConn, 0);
@@ -227,6 +249,11 @@ int main(int argc, char **argv) {
         }
         return 0;
     }
+    const bool automatic = mode == "seat-listen";
+    if (automatic) {
+        if (argc != 2 || !SteamFriends()) return 4;
+        mode = "seat-invite";
+    }
     if (mode == "seat-host" || mode == "seat-invite" || mode == "seat-self") {
         p.direct = true;
         mode = "bridge-" + mode.substr(5);
@@ -267,7 +294,10 @@ int main(int argc, char **argv) {
             }
         }
     }
-    if (mode == "self") {
+    if (automatic) {
+        p.awaitingInvite = true;
+        std::cout << "Listening for Steam invitations" << std::endl;
+    } else if (mode == "self") {
         p.local = true;
         p.peer = me;
         p.host(false);
@@ -278,10 +308,11 @@ int main(int argc, char **argv) {
             if (partner.size() != 17 || partner.find_first_not_of("0123456789") != std::string::npos) return 4;
             p.peer = CSteamID(std::stoull(partner));
             if (!p.peer.IsValid() || p.peer == me || !p.peer.BIndividualAccount()) return 4;
-            if (p.direct && (!SteamFriends() || !SteamFriends()->HasFriend(p.peer, k_EFriendFlagImmediate))) return 4;
+            if (p.direct && !p.isFriend(p.peer)) return 4;
             if (mode == "host" || mode == "public") p.host(mode == "public");
             else if (mode == "discover") p.discover();
             else if (mode == "invite") {
+                p.invitation.filter = p.peer.ConvertToUint64();
                 p.awaitingInvite = true;
                 std::cout << "Waiting for invitation. Accept it in Steam." << std::endl;
             } else if (mode == "join" && (argc == 4 || !lobbyID.empty())) {
@@ -299,6 +330,9 @@ int main(int argc, char **argv) {
     bool established = false;
     int last = -999;
     while (!p.failed && !p.done && std::chrono::steady_clock::now() < deadline) {
+        // An idle launcher can wait indefinitely. Start the three-minute
+        // connection deadline only when the player accepts in Steam.
+        if (automatic && p.awaitingInvite) deadline = std::chrono::steady_clock::now() + 180s;
         p.poll();
         if (p.bridge && !p.local && !established && (p.hostPipe.connection || p.clientPipe.connection)) {
             established = true;
@@ -309,7 +343,7 @@ int main(int argc, char **argv) {
         if (last != availability) std::cout << "relay=" << availability << " " << status.m_debugMsg << std::endl;
         last = availability;
         if (mode == "status" && last == k_ESteamNetworkingAvailability_Current) return 0;
-        std::this_thread::sleep_for(10ms);
+        std::this_thread::sleep_for(automatic && p.awaitingInvite ? 100ms : 10ms);
     }
     if (!p.done || p.failed) {
         std::cerr << (p.failed ? "Lobby or connection failed" : "Timed out waiting for peer") << std::endl;

@@ -67,11 +67,13 @@ multiplayer/ui/LobbySteam.as
 probes/steam/CMakeLists.txt
 probes/steam/Test-Steam.cmd
 probes/steam/bridge.h
+probes/steam/invite.h
 probes/steam/loopback.h
 probes/steam/main.cpp
 probes/steam/seat.h
 probes/steam/test-steam.sh
 tests/AirPeer.as
+tests/InviteLauncherTest.cs
 tests/SteamSetupTest.cs
 tests/WindowsSetupTest.cs
 tests/client-lobby.sh
@@ -79,6 +81,7 @@ tests/client.sh
 tests/compare-actions.sh
 tests/dedicated.py
 tests/installer.py
+tests/invite-listener.sh
 tests/lobby-invite.py
 tests/lobby-invite.sh
 tests/lobby-seat.py

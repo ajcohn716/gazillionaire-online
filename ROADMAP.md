@@ -229,3 +229,21 @@ ready it. The ordinary TCP lobby and both clients' save/resume at revision
 under Wine with strict verification. No real invitation was sent. Native
 Windows and actual cross-account invitation, acceptance and remote play
 still need the two-owner test.
+
+## Automatic Windows invites · 2026-12-15
+
+The private steam.3 wizard listens after one-time opt-in and on subsequent
+launches, including while minimized. Guests accept in Steam without
+selecting a host. The callback pins the friend and lobby. The helper checks
+the lobby owner, protocol tag, friendship and remote identity before the
+launcher opens AIR. Pause or close the launcher to stop listening.
+
+The Windows helper under isolated, muted Proton 10 checked ownership and
+stayed ready for 185 seconds without joining. The isolated Mono launcher
+test used simulated helper messages to exercise pause, early port rejection,
+a single guest launch on acceptance, rearming and shutdown. Identity and
+loopback tests passed. Verified the installer checksum, embedded helper
+and runtime, and unchanged steam.2 game payload. No invitations were sent.
+Native Windows and actual two-account acceptance over separate networks
+remain open. A closed launcher cannot receive callbacks for this private
+build. The Linux guest flow still requires manual waiting.

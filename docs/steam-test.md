@@ -6,18 +6,22 @@ test. Leave the original game closed. Never exchange passwords, access codes or 
 
 ## Private Steam invitation
 
-Open **Play Online** on Linux or the **steam.2** wizard on Windows.
-The host selects a friend in the game. The guest can keep using the
-**steam.1** wizard. This test supports one Steam guest at a time.
+Open **Play Online** on Linux or the **steam.3** wizard on Windows.
+A Linux or **steam.2** host can invite a **steam.3** guest.
+This test supports one Steam guest at a time.
 
 1. On Windows choose **Install and verify** once. Enable the private
    Gazillionaire test context when prompted. The authorized runtime is
    bundled. On Linux, if needed, prepare the helper once with **Set up
    Steam helper** and your authorized SDK. Reopen the updated client.
-2. The guest leaves the game closed. In the Windows launcher click
-   **Steam friends**, select the host, then **Wait for invite**. On
-   Linux use **Load Steam friends** and **Wait for selected friend**.
-   Keep the launcher open and wait for the prompt to accept in Steam.
+2. The Windows guest signs in to Steam, opens **steam.3** and leaves
+   **Play** alone. After the one-time Steam opt-in, the launcher shows
+   **Ready for Steam invites** automatically. It can be minimized. Steam
+   may show Gazillionaire as running. **Pause invites** stops listening
+   until **Enable invites** or the next launch. To limit invitations to
+   one friend, pause and use **Steam friends** and **Wait for selected**.
+   Linux guests still use **Load Steam friends** and **Wait for selected
+   friend**. Older Windows guests use **Wait for invite**.
 3. The host chooses **Play** and **Create lobby**. Keep the default
    **Seat 2** for a two-player game. In the lobby click **Steam friends**,
    choose the intended friend and click **Invite**. Check the SteamID if
@@ -26,8 +30,9 @@ The host selects a friend in the game. The guest can keep using the
 4. The guest accepts in Steam within three minutes. The game should
    open in the lobby. Both choose **Ready**. The host chooses **Start game**.
    Neither player needs to exchange a seat code or configure a tunnel.
-5. If disconnected in the lobby, close the guest window, stop any remaining
-   guest helper and repeat from step 2 once the seat opens (up to 30 seconds).
+5. If disconnected in the lobby, close the guest game and keep the
+   launcher open. Automatic listening resumes when the game closes.
+   Repeat from step 2 once the seat opens (up to 30 seconds).
    If disconnected during play, the host can **Save and exit** and **Resume**
    to return to the lobby before inviting again.
 

@@ -14,26 +14,81 @@ partial class Setup {
     static readonly string SteamDir = Path.Combine(Root, "steam");
     readonly ComboBox friends = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Sorted = true };
     readonly Button loadFriends = new Button(), invite = new Button(), wait = new Button(), stop = new Button();
-    Process steam;
+    readonly Button toggle = new Button();
+    readonly Label steamInfo = new Label();
+    readonly Timer retry = new Timer { Interval = 5000 };
+    Process steam, primary;
+    bool automatic, idleListener, closing;
 
     void AddSteam() {
-        Place(new Label(), 24, 301, 566, 25, "Steam playtest   •   Hosts invite in the game lobby. Guests wait here.");
-        Place(loadFriends, 24, 330, 162, 34, "Steam friends");
-        Place(friends, 196, 334, 394, 30, "");
-        Place(invite, 24, 374, 166, 34, "Invite friend");
-        Place(wait, 196, 374, 196, 34, "Wait for invite");
-        Place(stop, 402, 374, 188, 34, "Stop Steam link");
+        Place(steamInfo, 24, 298, 390, 51, "Steam invitations start after installation.");
+        Place(toggle, 420, 300, 170, 36, "Enable invites");
+        Place(loadFriends, 24, 351, 162, 34, "Steam friends");
+        Place(friends, 196, 355, 394, 30, "");
+        Place(invite, 24, 395, 166, 34, "Invite friend");
+        Place(wait, 196, 395, 196, 34, "Wait for selected");
+        Place(stop, 402, 395, 188, 34, "Stop Steam link");
         loadFriends.Click += delegate { StartSteam("friends"); };
         invite.Click += delegate { StartSteam("seat-host"); };
         wait.Click += delegate { StartSteam("seat-invite"); };
-        stop.Click += delegate { StopSteam(); status.Text = "Steam link stopped."; };
+        stop.Click += delegate { PauseInvites(); };
         friends.SelectedIndexChanged += delegate { SteamState(); };
+        toggle.Click += delegate {
+            if (automatic) PauseInvites();
+            else EnableInvites();
+        };
+        Shown += delegate { if (play.Enabled) EnableInvites(); };
+        retry.Tick += delegate { retry.Stop(); Listen(); };
+    }
+
+    void EnableInvites() {
+        if (closing || busy || steam != null || primary != null) return;
+        try {
+            automatic = Provision();
+            if (automatic) Listen();
+        } catch (Exception e) { automatic = false; status.Text = e.Message; }
+        SteamState();
+    }
+
+    void Listen() {
+        if (automatic && !closing && primary == null && steam == null) StartSteam("seat-listen");
+    }
+
+    void PauseInvites() {
+        automatic = false;
+        retry.Stop();
+        StopSteam();
+        status.Text = "Steam invitations paused. Choose Enable invites to resume.";
+    }
+
+    void TrackGame(Process child) {
+        primary = child;
+        SteamState();
+        child.SynchronizingObject = this;
+        child.Exited += delegate {
+            if (closing || primary != child) return;
+            primary = null;
+            child.Dispose();
+            SteamState();
+            Listen();
+        };
+        child.EnableRaisingEvents = true;
     }
 
     void SteamState() {
-        bool idle = File.Exists(Marker) && !busy && steam == null;
+        bool ready = !busy && !closing && Installed();
+        bool idle = ready && primary == null && steam == null;
+        play.Enabled = ready && primary == null && (steam == null || idleListener);
+        toggle.Enabled = idle || idleListener;
+        toggle.Text = automatic ? "Pause invites" : "Enable invites";
+        steamInfo.Text = !ready ? "Steam invitations start after installation." :
+            primary != null ? "Game running. Close the game to receive new invitations." :
+            automatic ? "Guests accept in Steam. You can minimize this window. Hosts choose Play and invite from the lobby." :
+            "Automatic invites are off. Enable them or select a single friend below.";
+        loadFriends.Visible = friends.Visible = invite.Visible = wait.Visible = !automatic;
         loadFriends.Enabled = friends.Enabled = idle;
         invite.Enabled = wait.Enabled = idle && friends.SelectedIndex >= 0;
+        stop.Visible = !automatic || (steam != null && !idleListener);
         stop.Enabled = steam != null;
     }
 
@@ -53,7 +108,7 @@ partial class Setup {
         Directory.CreateDirectory(SteamDir);
         var assembly = Assembly.GetExecutingAssembly();
         if (!File.Exists(context)) {
-            if (MessageBox.Show("Enable Steam for the private Gazillionaire playtest? This sets up the local test context for Gazillionaire (1169100). Sign in to your own licensed Steam account first.",
+            if (MessageBox.Show("Enable Steam invitations for Gazillionaire (1169100)? While this launcher is open, Steam may show you in game. Accept an invite from a friend in Steam to join. You can pause invitations here.",
                 "Private Steam test", MessageBoxButtons.OKCancel) != DialogResult.OK) return false;
             File.WriteAllText(context, "1169100");
         }
@@ -81,10 +136,10 @@ partial class Setup {
     void StartSteam(string mode) {
         if (steam != null) return;
         try {
-            if (!Provision()) return;
+            if (mode != "seat-listen" && !Provision()) return;
             string args = mode, secret = "";
             if (mode == "friends") friends.Items.Clear();
-            else {
+            else if (mode != "seat-listen") {
                 string friend = (string)friends.SelectedItem;
                 args += " " + friend.Substring(friend.Length-17);
                 if (mode == "seat-host") {
@@ -98,11 +153,13 @@ partial class Setup {
                     args += " " + seat.Groups[1].Value;
                     secret = seat.Groups[2].Value;
                     if (Clipboard.GetText().Trim() == code) Clipboard.Clear();
-                } else {
-                    byte[] random = new byte[24];
-                    using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(random);
-                    secret = BitConverter.ToString(random).Replace("-", "").ToLowerInvariant();
                 }
+            }
+            bool guest = mode == "seat-listen" || mode == "seat-invite";
+            if (guest) {
+                byte[] random = new byte[24];
+                using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(random);
+                secret = BitConverter.ToString(random).Replace("-", "").ToLowerInvariant();
             }
             var start = new ProcessStartInfo(Path.Combine(SteamDir, "gaz_probe.exe"), args) {
                 WorkingDirectory = SteamDir, CreateNoWindow = true, UseShellExecute = false,
@@ -110,18 +167,19 @@ partial class Setup {
             };
             var proc = new Process { StartInfo = start };
             steam = proc;
+            idleListener = mode == "seat-listen";
             SteamState();
             status.Text = "Connecting to Steam...";
             proc.Start();
             proc.BeginErrorReadLine();
             if (secret.Length != 0) proc.StandardInput.WriteLine(secret);
             proc.StandardInput.Close();
-            string nonce = mode == "seat-invite" ? secret : "";
-            ReadSteam(proc, mode, nonce);
-        } catch (Exception e) { StopSteam(); status.Text = e.Message; }
+            ReadSteam(proc, mode, guest ? secret : "");
+        } catch (Exception e) { automatic = false; StopSteam(); status.Text = e.Message; }
     }
 
     async void ReadSteam(Process proc, string mode, string nonce) {
+        bool accepted = false, verified = false, listenAgain = false;
         try {
             while (steam == proc) {
                 string line = await proc.StandardOutput.ReadLineAsync();
@@ -130,11 +188,20 @@ partial class Setup {
                 if (mode == "friends") {
                     string item = Friend(line);
                     if (item != null) friends.Items.Add(item);
-                } else if (line.StartsWith("Invitation requested") || line.StartsWith("Waiting for invitation") ||
-                           line.StartsWith("Invitation accepted")) status.Text = line;
+                } else if (line == "Listening for Steam invitations") {
+                    status.Text = "Ready for Steam invites. Accept in Steam to join automatically.";
+                } else if (line.StartsWith("Invitation accepted")) {
+                    accepted = true;
+                    idleListener = false;
+                    SteamState();
+                    status.Text = "Checking your friend's lobby...";
+                } else if (accepted && line == "Verified lobby owner") {
+                    verified = true;
+                } else if (line.StartsWith("Invitation requested") || line.StartsWith("Waiting for invitation"))
+                    status.Text = line;
                 else if (Regex.IsMatch(line, @"^route=(local|direct|SDR|relayed-unspecified) "))
                     status.Text = "Steam connected (" + line.Split(' ')[0].Substring(6) + "). Keep this window open.";
-                else if (nonce != "" && line.StartsWith("ipc=") && ValidPort(line.Substring(4))) {
+                else if (verified && nonce != "" && line.StartsWith("ipc=") && ValidPort(line.Substring(4))) {
                     Launch("app.xml -- steam " + line.Substring(4) + " " + nonce);
                     nonce = "";
                 }
@@ -142,6 +209,7 @@ partial class Setup {
             if (steam != proc) return;
             proc.WaitForExit();
             int rc = proc.ExitCode;
+            listenAgain = accepted && (rc == 0 || rc == 5);
             if (rc == 0 && mode == "friends") {
                 if (friends.Items.Count > 0) friends.SelectedIndex = 0;
                 status.Text = friends.Items.Count == 0 ? "No Steam friends found." : "Select the friend you want to play with.";
@@ -149,14 +217,21 @@ partial class Setup {
                 rc == 2 ? "Check Steam sign-in and ownership of Gazillionaire." :
                 rc == 0 ? "Steam session finished." : "Steam link ended (" + rc + "). Check the friend and try a fresh invitation.";
         } catch (Exception e) { if (steam == proc) status.Text = e.Message; }
-        finally { if (steam == proc) StopSteam(); }
+        finally {
+            if (steam == proc) {
+                if (!listenAgain) automatic = false;
+                StopSteam();
+                if (automatic && !closing && primary == null) retry.Start();
+            }
+        }
     }
 
     void StopSteam() {
         var old = steam;
         steam = null;
+        idleListener = false;
         if (old != null) {
-            try { if (!old.HasExited) old.Kill(); } catch (InvalidOperationException) { }
+            try { if (!old.HasExited) { old.Kill(); old.WaitForExit(2000); } } catch (InvalidOperationException) { }
             old.Dispose();
         }
         SteamState();

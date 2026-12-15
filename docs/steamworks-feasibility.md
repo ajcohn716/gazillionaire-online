@@ -163,7 +163,8 @@ to include the win64 redistributable for this private playtest.
 ```sh
 python3 tools/package_windows.py --steam build/valve/sdk --private-runtime \
   --compiler build/llvm-mingw/bin/x86_64-w64-mingw32-clang++
-tests/steam-setup.sh build/releases/*steam.2-setup.exe
+tests/steam-setup.sh build/releases/*steam.3-setup.exe
+tests/invite-listener.sh
 tests/lobby-invite.sh
 ```
 
@@ -179,3 +180,15 @@ executable and prepare the same authorized local context in build/steam-win.
 The test uses an isolated Proton prefix and disposable AIR players. A local
 route is expected. A real two-owner cross-network invitation, native Windows
 and remote relay transport need separate testing.
+
+### Automatic Windows guest
+
+The **steam.3** launcher starts the optional listener after setup or on
+reopen. While idle it waits for the Steam join request callback. A lobby
+notification alone cannot start the game. The sender must be a current
+Steam friend and the owner of the accepted lobby. Verify the lobby tag,
+identity and ownership again before exposing a local guest connection.
+The idle listener has no three-minute cutoff. Connection setup after the
+click and the host invitation still have three-minute deadlines. Pause
+or close the launcher to stop listening. No startup task, service or
+retail launch override is installed.

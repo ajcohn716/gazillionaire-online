@@ -17,14 +17,23 @@
         <mx:Label id="heading" fontSize="24" fontWeight="bold" color="#ffcf42"/>
         <mx:Spacer width="100%"/>
         <mx:Label id="scoreline" color="#9ddfff"/>
+        <mx:Button id="saveExit" label="Save and exit" click="openMenu()"/>
         <mx:Button id="leave" label="Disconnect" click="link.close()"/>
         <mx:Button id="home" label="Menu" click="openMenu()"/>
     </mx:HBox>
     <mx:VBox id="setup" width="100%" verticalGap="16" paddingTop="14">
-        <mx:Label text="Host a two-player match" fontWeight="bold" fontSize="18"/>
+        <mx:Label text="Host a match" fontWeight="bold" fontSize="18"/>
         <mx:HBox verticalAlign="middle">
             <mx:ComboBox id="level" width="220" height="32" dataProvider="{levels}"/>
             <mx:Button label="Create lobby" height="32" click="hostGame()"/>
+            <mx:ComboBox id="seats" width="158" height="32" dataProvider="{['2 players','3 players','4 players','5 players','6 players']}"/>
+            <mx:Label text="+ 6 computer opponents"/>
+        </mx:HBox>
+        <mx:HBox verticalAlign="middle">
+            <mx:ComboBox id="savedGames" width="325" height="30" prompt="No saved matches"/>
+            <mx:Button id="resume" height="30" label="Resume" click="hostGame(true)"/>
+            <mx:CheckBox id="diagnostics" label="Diagnostics"/>
+            <mx:Button label="Copy report" click="copyReport()"/>
         </mx:HBox>
         <mx:HRule width="100%" strokeColor="#235aab"/>
         <mx:Label text="Join with a private seat invitation" fontWeight="bold" fontSize="18"/>
@@ -34,20 +43,21 @@
         </mx:HBox>
         <mx:Text width="100%" color="#9ddfff" text="TCP connects to this computer. For remote play, forward the invitation port through a private tunnel first. Keep the code to reclaim your seat."/>
         <mx:HBox width="100%" horizontalAlign="center" horizontalGap="16">
-            <mx:Image source="PNG/OP1A.PNG" width="23%" height="128"/>
-            <mx:Image source="PNG/OP2A.PNG" width="23%" height="128"/>
-            <mx:Image source="PNG/OP3A.PNG" width="23%" height="128"/>
-            <mx:Image source="PNG/OP4A.PNG" width="23%" height="128"/>
+            <mx:Image source="PNG/OP1A.PNG" width="23%" height="94"/>
+            <mx:Image source="PNG/OP2A.PNG" width="23%" height="94"/>
+            <mx:Image source="PNG/OP3A.PNG" width="23%" height="94"/>
+            <mx:Image source="PNG/OP4A.PNG" width="23%" height="94"/>
         </mx:HBox>
     </mx:VBox>
     <mx:HBox id="inviteBox" width="100%" verticalAlign="middle">
-        <mx:Label text="Guest invitation"/>
+        <mx:ComboBox id="inviteSeat" width="110" change="updateInvite()"/>
         <mx:TextInput id="guest" editable="false" width="100%"/>
         <mx:Button label="Copy" click="System.setClipboard(guest.text)"/>
     </mx:HBox>
     <mx:TextArea id="report" width="100%" height="100%" editable="false" backgroundColor="#101758"
         borderColor="#235aab" paddingLeft="14" paddingTop="10" fontSize="16" leading="3"/>
-    <mx:TextInput id="amount" restrict="0-9" maxChars="9" width="200"/>
+    <mx:TextInput id="company" maxChars="24" width="280" toolTip="Enter your company name"/>
+    <mx:TextInput id="amount" restrict="0-9" maxChars="12" width="200"/>
     <mx:Tile id="choices" width="100%" height="188" horizontalGap="8" verticalGap="8"/>
     <mx:Label id="message" width="100%" color="#ffcf42"/>
 </mx:WindowedApplication>

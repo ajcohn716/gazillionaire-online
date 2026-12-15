@@ -9,8 +9,7 @@ tools/build-client.sh
 tools/play-online.sh
 ```
 
-Use **Create lobby** to host. Novice is the tested difficulty. There are
-two human seats. Send the guest code privately. It contains a port, a
+Use **Create lobby** to host. Novice is the tested difficulty. Choose 2–6 human seats. The original rules add six AI opponents. Select each guest seat and privately send its unique code. It contains a port, a
 session identifier and a reusable credential. Keep a copy until the match
 ends. On the same computer use `tools/play-online.sh second` in another
 terminal to open a separate AIR application. On another computer each
@@ -23,7 +22,7 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:PORT:127.0.0.1:PORT user@host
 ```
 
 Paste the entire code into the guest window and choose **Join game**.
-Both seats choose **Ready**. The first seat starts. Reconnect from the
+All seats choose **Ready**. The first seat starts. Reconnect from the
 disconnected screen or rejoin with the same guest code. After a lost
 connection the old socket can take 30 seconds to expire. The listener
 is loopback only. Never forward this cleartext port publicly.
@@ -31,8 +30,11 @@ is loopback only. Never forward this cleartext port publicly.
 The host uses the same protocol as the guest. The original game runs
 inside the host, with a separate Flex interface showing reports, amounts,
 choices and the active player's controls. Wait screens poll automatically.
-The current listen lobby lives in memory. Closing the host ends that
-session. Treat this as a development build. It uses default company names,
+The host records commands and game draws in AIR application storage.
+Use **Save and exit**, then choose the timestamp and **Resume**. Issue fresh
+invitations since the port can change. All seats ready again. Never share
+the match files. Company names accept up to 24 letters, digits, spaces or
+hyphens. The first letter or digit is required. This development build uses
 text reports in place of some graphical screens and a subset of the
 original controls. An unmapped screen can stall a game. See the
 [action inventory](action-coverage.md). Steam is still experimental.

@@ -27,7 +27,7 @@ package {
             journal = file;
             lobby = waiting;
             checkpointWeek = pauseAt;
-            server = new SessionServer(2, "2", route, file ? restore : null);
+            server = new SessionServer(core.last.length, "2", route, file ? restore : null);
             server.onDrop = function(slot:int):void { ready[slot] = false; };
         }
         public function invitation(slot:int):String { return server.invitation(slot); }
@@ -77,16 +77,16 @@ package {
                     } else tape.load(batch);
                 }
                 if (i == 0) {
-                    if (fields.length != 5 || fields[0] != (tape ? "gaz3" : "gaz2") ||
+                    if (fields.length != keys.length+2 || fields[0] != (tape ? "gaz3" : "gaz2") ||
                         fields[1] != String(tape ? core.game.level : core.seed))
                         throw new Error("different game setup");
-                    for (var j:int=0; j<3; ++j) {
+                    for (var j:int=0; j<keys.length; ++j) {
                         if (!/^[a-f0-9]{48}$/.test(fields[j+2])) throw new Error("invalid credential");
                         keys[j] = fields[j+2];
                     }
                 } else {
                     if (fields.length != 6 || core.submit(int(fields[0]),int(fields[1]),int(fields[2]),
-                        fields[3],int(fields[4])) != "ok" || fingerprint() !== fields[5])
+                        fields[3],fields[4]) != "ok" || fingerprint() !== fields[5])
                         throw new Error("divergent replay at " + i);
                     if (tape) tape.finish();
                 }
@@ -100,11 +100,16 @@ package {
             if (lobby) {
                 if (parts.length != 3) return null;
                 if (parts[2] == "ready") ready[slot] = !ready[slot];
-                else if (parts[2] == "start" && slot == 0 && ready[0] && ready[1] && server.connected(1))
-                    lobby = false;
                 else if (parts[2] != "ping" && parts[2] != "start") return null;
-                if (lobby) return ["2","lobby",slot,core.game.level,server.connected(0)?(ready[0]?2:1):0,
-                    server.connected(1)?(ready[1]?2:1):0].join(" ");
+                var state:Array = ["2","lobby",slot,core.game.level];
+                var allReady:Boolean = true;
+                for (var i:int=0; i<core.last.length;++i) {
+                    var status:int = server.connected(i) ? (ready[i] ? 2 : 1) : 0;
+                    state.push(status);
+                    if (status != 2) allReady = false;
+                }
+                if (parts[2] != "start" || slot != 0 || !allReady) return state.join(" ");
+                lobby = false;
                 parts = ["","","ping"];
             }
             if (parts.length == 5 && parts[2] == "page" && parts[3] === String(core.revision) &&
@@ -119,10 +124,11 @@ package {
             }
             if (parts.length == 6 && /^[a-z]{1,20}$/.test(parts[2]) &&
                 /^[1-9][0-9]{0,8}$/.test(parts[3]) && /^(0|[1-9][0-9]{0,8})$/.test(parts[4]) &&
-                /^(0|[1-9][0-9]{0,8})$/.test(parts[5])) {
+                (parts[2] == "company" ? /^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/.test(parts[5]) :
+                /^(0|[1-9][0-9]{0,11})$/.test(parts[5]))) {
                 if (paused) return null;
                 try {
-                    result = core.submit(slot,int(parts[3]),int(parts[4]),parts[2],int(parts[5]));
+                    result = core.submit(slot,int(parts[3]),int(parts[4]),parts[2],parts[5]);
                     if (result == "ok") {
                         if (journal) append([slot,parts[3],parts[4],parts[2],parts[5],fingerprint()].join(" "));
                         if (checkpointWeek && core.round == checkpointWeek && core.phase == "PlayerTurn")

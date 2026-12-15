@@ -5,12 +5,18 @@ source tools/muted-tests.sh
 unset WAYLAND_DISPLAY
 export WINEPREFIX="$PWD/build/wine-client" WINEDEBUG=-all
 export ADL=$PWD/sdk/bin/adl.exe
-tools/build-client.sh smoke
-cd build/client-test
+tools/build-client.sh smoke "${1:-}"
+if [[ ${1:-} == resume ]]; then
+    export WINEPREFIX="$PWD/build/wine-resume"
+    cd build/client-resume
+else
+    cd build/client-test
+fi
 umask 077
 work=$(mktemp -d "$PWD/run-XXXXXX")
 trap 'python3 -c "import shutil,sys; shutil.rmtree(sys.argv[1])" "$work"' EXIT
-export limit=60
+export limit=90
+if [[ ${1:-} == resume ]]; then touch "$work/resume"; fi
 if [[ ${1:-} == full ]]; then
     touch "$work/full"
     export limit=1200
@@ -31,4 +37,8 @@ grep 'UI PASS true' host.log
 grep 'UI PASS false' guest.log
 if [[ ${1:-} == full ]]; then
     python3 ../../tests/match/check_transitions.py host.log
+fi
+if [[ ${1:-} == resume ]]; then
+    grep 'RESUME PASS true 10' host.log
+    grep 'RESUME PASS false 10' guest.log
 fi

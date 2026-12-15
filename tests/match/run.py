@@ -92,6 +92,8 @@ def run(host, peers, stage):
         for i in range(2):
             lines = (OUT/f'peer{i}-{stage}.log').read_text().splitlines()
             row, = [line.split() for line in lines if line.startswith('RESULT ')]
+            if stage == '2' and not STEAM and not any(x.startswith('RESUMED CHOICE ') for x in lines):
+                raise RuntimeError('seat did not resume a pending event')
             print(' '.join(row), flush=True)
             results.append(row[2:7])
         if results[0] != results[1] or results[0][-1] != ('Pause' if stage=='1' else 'Done'):

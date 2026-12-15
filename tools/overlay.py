@@ -41,6 +41,14 @@ for path, count in ((game, 2), (out / 'PlayerType.as', 1)):
         if code.count(marker) != 1:
             raise ValueError("Unexpected AI scheduler")
         code = code.replace(marker, marker + '\n         if (MatchRandom.source != null) ++MatchRandom.aiTurns;')
+        # Only the outer application may resize or take over its stage.
+        # Flex can run the Init show callback after the online lobby starts.
+        if code.count("this.init_fullscreen();") != 1 or code.count("stage.displayState = ") != 11 or code.count("stage.scaleMode = ") != 11:
+            raise ValueError("Unexpected fullscreen sites")
+        code = code.replace("this.init_fullscreen();",
+                            "if (!root.loaderInfo.loader) this.init_fullscreen();")
+        for prop in ("displayState", "scaleMode"):
+            code = code.replace("stage." + prop + " = ", "if (!matchControlled) stage." + prop + " = ")
         # Never give the invisible authority keyboard focus or allow Enter
         # to resolve a dialog without a validated, journalled command.
         for control in ("AmountNew_amount", "NotesNew_notes"):

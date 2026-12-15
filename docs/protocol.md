@@ -80,3 +80,11 @@ big-endian doubles from Math.random. Replay must consume the exact batch for
 each transition. The fixture-only gaz2 seeded journal is separate. Neither
 format accepts remote saves. Checksums detect accidental damage and assume
 trusted local storage.
+
+The alpha lobby appends one status per human seat (2–6). Use matching
+client and server builds. Computer slots remain the six original opponents.
+The gaz3 header holds one token per seat. Replay verifies the level and
+credential count. The company command carries one 1–24 byte alphanumeric
+name starting with a letter or digit, allowing hyphen and underscore for
+space. No markup is accepted. Amount accepts up to 100 billion, the
+original dialog limit. Other numeric arguments remain capped at nine digits.

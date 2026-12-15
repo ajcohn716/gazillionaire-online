@@ -7,6 +7,8 @@ package {
     public final class DrawTape {
         private var data:ByteArray = new ByteArray();
         private var replay:Boolean;
+        public var level:int;
+        public var seats:int;
 
         public function DrawTape(file:File) {
             if (!file.exists) return;
@@ -16,7 +18,12 @@ package {
             var header:String;
             try { header = input.readUTFBytes(Math.min(file.size,262144)).split("\n")[0]; }
             finally { input.close(); }
-            load(header.split(" ")[6]);
+            var fields:Array = header.split(" ");
+            level = int(fields[1]);
+            seats = fields.length-6;
+            if (fields[0] != "gaz3" || level < 2 || level > 6 || seats < 2 || seats > 6)
+                throw new Error("invalid match setup");
+            load(fields[fields.length-2]);
         }
         public function load(batch:String):void {
             if (!batch || batch.charAt(0) != "r" || batch.length % 16 != 1 || /[^0-9a-f]/.test(batch.substr(1)))

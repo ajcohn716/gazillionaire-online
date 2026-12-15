@@ -14,6 +14,10 @@ package {
         private var sent:int;
         private var rejected:Boolean;
 
+        private var decision:String;
+        private var reconnecting:Boolean;
+        private var ticket:String;
+
         public function Peer() {
             var info:FileStream = new FileStream();
             info.open(File.applicationDirectory.resolvePath("invitation"),FileMode.READ);
@@ -23,7 +27,16 @@ package {
             session = parts[1];
             link = parts[4] == "steam" ? new SteamTransport(int(parts[0])) :
                                         new TcpTransport("127.0.0.1",int(parts[0]));
-            link.open(function():void { send("hello " + parts[2]); }, receive, function():void {
+            ticket = parts[2];
+            connect();
+        }
+        private function connect():void {
+            link.open(function():void { send("hello " + ticket); }, receive, function():void {
+                if (reconnecting) {
+                    reconnecting = false;
+                    setTimeout(connect,350);
+                    return;
+                }
                 trace("DISCONNECTED",slot,lastRevision);
                 NativeApplication.nativeApplication.exit(5);
             });
@@ -40,7 +53,22 @@ package {
                 NativeApplication.nativeApplication.exit(6);
                 return;
             }
+            if (decision && decision != "passed") {
+                if (fields.join(" ") != decision) {
+                    NativeApplication.nativeApplication.exit(10);
+                    return;
+                }
+                decision = "passed";
+                trace("RESUMED CHOICE",slot,revision);
+            }
             lastRevision = revision;
+            if (!decision && fields[5] == "Choice" && link is TcpTransport) {
+                decision = fields.join(" ");
+                expected = "state";
+                reconnecting = true;
+                link.close();
+                return;
+            }
             if (fields[5] == "Pause" || fields[5] == "Done") {
                 trace("RESULT",slot,fields.slice(0,4).join(" "),fields[5],sent);
                 NativeApplication.nativeApplication.exit(sent > 0 ? 0 : 7);

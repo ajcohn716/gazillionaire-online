@@ -102,3 +102,12 @@ through tools/play-online.sh, clicks Create lobby and Copy, then verifies
 the guest can authenticate and ready over loopback. The invitation stays
 on the disposable display. This test is separate from the scripted client
 build because different Flex source roots previously hid a startup failure.
+
+`tests/client.sh resume` opens two windows, plays through both ship choices,
+closes the listen session, selects the latest journal and requires the
+original seat credentials and revision 10 after rejoining. The separate
+network fixture disconnects each TCP player at their first Choice and
+compares the full projected view on reconnection before submitting once.
+The dedicated harness rejects bad lengths, wrong versions, bad tokens,
+nonprintable bytes, premature starts, stale and out-of-turn requests.
+It verifies custom names replay through the original company dialog.

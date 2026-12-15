@@ -53,7 +53,7 @@ package {
                         add("Cancel","cancel");
                     break;
                 case "NotesNew":
-                    title = "Company name"; add("Use default name","next"); break;
+                    title = "Company name"; add("Use default name","next"); add("Name company","company"); break;
                 case "AmountNew":
                     title = "Enter amount"; add("Confirm amount","amount"); add("Cancel","cancel"); break;
                 case "File":

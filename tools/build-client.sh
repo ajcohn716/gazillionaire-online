@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 source tools/paths.sh
 out=$ROOT/build/client
-if [[ ${1:-} == smoke ]]; then out=$ROOT/build/client-test; fi
+if [[ ${1:-} == smoke ]]; then out=$ROOT/build/client-test; if [[ ${2:-} == resume ]]; then out=$ROOT/build/client-resume; fi; fi
 
 # Flex derives the MXML package from its path relative to the source root.
 # Compile both clients in the default package, where the game declares its

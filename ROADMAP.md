@@ -25,7 +25,7 @@
   run passed after planet selection and amount presets were added.
   Human full-match and native Windows tests remain open.
 * **5 — Recovery in progress.** Market checkpoints and deterministic
-  full-match replay passed orderly restart. Listen UI sessions are in memory.
+  full-match replay passed orderly restart. Listen saves now use recorded draws.
 * **6–7 — Local [source kit](docs/online-kit.md).** Verify the archive with
   `tests/source-kit.sh`. Cross-network transport, migration, clean-machine
   installation and uninstall trials are pending.
@@ -91,3 +91,14 @@ focus and keyboard callbacks. The 127-command differential path includes
 stock transactions, insurance, advertising, shortcut reversibility,
 tax notice and reports. The 3,237-step presented-control trace still
 matches the fixture. Branch and manual testing remain open.
+
+## Persistent alpha lobby
+
+Selectable 2–6 human seats, the original six opponents, private codes,
+company names, amount range, host journals, resume, diagnostics and save
+and exit are implemented. Two Flex seats resumed revision 10 at PlayerTurn.
+The normal launcher accepted a guest under Wine and Proton 10 on Arch.
+Both TCP seats reclaimed pending events at revisions 174 and 284 and
+matched the original 3,237-step fixture. Dedicated replay, bad frames,
+private views and the original-vs-baseline AIR fixtures passed. More than
+two human participants and full manual play still need field testing.

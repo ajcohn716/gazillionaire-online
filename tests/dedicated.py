@@ -37,15 +37,31 @@ def run(folder, prior=None, damaged=False):
         subprocess.run([SERVER,'status'],env=env,check=True)
         invites = [x.split() for x in (folder/'seats').read_text().splitlines()]
         keys = [x[1:] for x in invites]
+        if not prior:
+            port,sid,key = invites[0]
+            for payload in (b'',b'x'*257,b'2 bad hello token',b'2 bad\x00',
+                            f'3 {sid} hello {key}'.encode(), f'2 {sid} hello {"0"*48}'.encode()):
+                with socket.create_connection(('127.0.0.1',int(port)),5) as probe:
+                    probe.sendall(struct.pack('!H',len(payload))+payload)
+                    try:
+                        assert not probe.recv(1)
+                    except ConnectionResetError:
+                        pass
         for i,(port,sid,key) in enumerate(invites):
             s = socket.create_connection(('127.0.0.1',int(port)),5)
             sockets.append(s)
             assert request(s,sid,'hello '+key)[:3] == ['2','lobby',str(i)]
+            if i == 0:
+                assert request(s,sid,'start')[1] == 'lobby'
             assert request(s,sid,'ready')[4+i] == '2'
         host,guest = sockets
+        assert request(guest,sid,'start')[1] == 'lobby'
         reply = request(host,sid,'start')
         if not prior:
             assert reply[7] == 'Planets'
+            assert request(guest,sid,'next 1 0 0')[1] == 'turn'
+            assert request(host,sid,'next 1 1 0')[1] == 'stale'
+            assert request(host,sid,'control 1 0 99999999999')[1] == 'invalid'
             assert request(host,sid,'randomize 1 0 0')[1] == 'ok'
             for _ in range(25):
                 state = request(host,sid,'ping')
@@ -54,7 +70,7 @@ def run(folder, prior=None, damaged=False):
                 state = request(sock,sid,'ping')
                 if state[7] == 'Market':
                     break
-                op,arg = {'ChooseShip': ('ship', 3 if seat else 10),
+                op,arg = {'NotesNew': ('company', 'Blue_Moon' if seat else 'Green_Star'), 'ChooseShip': ('ship', 3 if seat else 10),
                           'Confirm': ('yes',0), 'MainMenu': ('market',0)}.get(state[7],('next',0))
                 result = request(sock,sid,f'{op} {int(state[6])+1} {state[2]} {arg}')
                 assert result[1] == 'ok', (state[7],result[1])

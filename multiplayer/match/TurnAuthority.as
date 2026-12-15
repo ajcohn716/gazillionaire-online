@@ -113,18 +113,26 @@ package {
             return result;
         }
 
-        public function submit(slot:int, id:int, expected:int, action:String, arg:int):String {
+        public function submit(slot:int, id:int, expected:int, action:String, value:*):String {
             if (busy || finished) return "phase";
             if (slot != owner) return "turn";
             if (id <= last[slot]) return "duplicate";
             if (expected != revision) return "stale";
+            var name:String = "";
+            if (action == "company") {
+                if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/.test(String(value))) return "invalid";
+                name = String(value).replace(/_/g," ");
+            }
+            var arg:Number = name ? 0 : Number(value);
+            if (!isFinite(arg) || arg != Math.floor(arg) || arg > (action == "amount" ? 100000000000 : 999999999))
+                return "invalid";
             if (arg < 0 || (arg != 0 && action != "ship" && action != "travel" &&
                 action != "trade" && action != "amount" && action != "control" &&
                 action != "chart" && action != "planet" && action != "replace" && action != "select" && action != "store" && action != "target")) return "invalid";
             busy = true;
             try {
                 var before:String = phase;
-                if (!dispatch(before, action, arg)) return "illegal";
+                if (!dispatch(before, action, arg, name)) return "illegal";
                 settle();
                 last[slot] = id;
                 ++revision;
@@ -135,7 +143,7 @@ package {
             return "ok";
         }
 
-        private function dispatch(screen:String, action:String, n:int):Boolean {
+        private function dispatch(screen:String, action:String, n:Number, name:String):Boolean {
             var next:Boolean = action == "next";
             var p:Object = game.p[owner];
             if (action == "control") return ControlCatalog.apply(a,screen,n);
@@ -161,7 +169,8 @@ package {
                     if (!next) return false;
                     a.frm_Opponents_continue(); break;
                 case "NotesNew":
-                    if (!next || a.mainCanvas.selectedChild !== a.frm_ChooseShip) return false;
+                    if ((!next && !name) || a.mainCanvas.selectedChild !== a.frm_ChooseShip) return false;
+                    if (name) a.frm_NotesNew_notes.text = name;
                     a.doNotes(); break;
                 case "ChooseShip":
                     if (action != "ship" || n < 1 || n > 12 || !a["frm_ChooseShip_ship_" + n].visible) return false;
@@ -260,7 +269,7 @@ package {
                     if (action == "cancel" && a.frm_AmountNew_button_x.visible) {
                         a.__frm_AmountNew_button_x_click(null); break;
                     }
-                    if (action != "amount" || n > 999999999) return false;
+                    if (action != "amount" || n > 100000000000) return false;
                     a.frm_AmountNew_amount.text = String(n);
                     a.doAmount(); break;
                 case "HelpNew":

@@ -1,4 +1,5 @@
 import flash.display.Loader;
+import flash.filesystem.*;
 import flash.display.StageDisplayState;
 import flash.display.StageScaleMode;
 import flash.geom.Rectangle;
@@ -22,6 +23,49 @@ private var serial:int;
 private var buffer:String;
 private var chunk:int;
 private var lastLobby:String;
+private var saveFolder:File = File.applicationStorageDirectory.resolvePath("matches");
+private var journal:File;
+private var saved:Array;
+private var mySeat:int;
+private var lastLog:String;
+private var reconnectReason:String;
+
+private function logEvent(event:String):void {
+    if (!diagnostics.selected || event == lastLog) return;
+    lastLog = event;
+    var file:File = File.applicationStorageDirectory.resolvePath("connection.log");
+    var stream:FileStream = new FileStream();
+    try {
+        stream.open(file,file.exists && file.size > 262144 ? FileMode.WRITE : FileMode.APPEND);
+        stream.writeUTFBytes(new Date().toUTCString()+" "+event+"\n");
+    } catch (e:Error) { diagnostics.selected = false; }
+    finally { stream.close(); }
+}
+private function copyReport():void {
+    var file:File = File.applicationStorageDirectory.resolvePath("connection.log");
+    if (!file.exists) { message.text = "Enable diagnostics and try connecting first."; return; }
+    var stream:FileStream = new FileStream();
+    stream.open(file,FileMode.READ);
+    System.setClipboard(stream.readUTFBytes(Math.min(262400,stream.bytesAvailable)));
+    stream.close();
+    message.text = "Connection report copied. Review before sharing.";
+}
+private function listGames():void {
+    saved = [];
+    if (!saveFolder.exists) saveFolder.createDirectory();
+    for each (var file:File in saveFolder.getDirectoryListing()) {
+        if (/^match-[0-9]+\.log$/.test(file.name))
+            saved.push({label:file.modificationDate.toLocaleString(),path:file,stamp:file.modificationDate.time});
+    }
+    saved.sortOn("stamp",Array.NUMERIC|Array.DESCENDING);
+    savedGames.dataProvider = saved;
+    resume.enabled = savedGames.enabled = saved.length > 0;
+    if (saved.length) savedGames.selectedIndex = 0;
+}
+private function updateInvite():void {
+    if (match && inviteSeat.selectedIndex >= 0)
+        guest.text = match.invitation(inviteSeat.selectedIndex+1);
+}
 
 private function show(c:UIComponent, on:Boolean):void { c.visible = c.includeInLayout = on; }
 private function clearPanel(title:String):void {
@@ -30,6 +74,7 @@ private function clearPanel(title:String):void {
     choices.removeAllChildren();
     choices.verticalScrollPosition = 0;
     show(amount,false);
+    show(company,false);
     show(inviteBox,false);
     show(setup,false);
     show(choices,true);
@@ -47,6 +92,8 @@ private function openMenu():void {
         movie = null;
     }
     auth = null;
+    listGames();
+    show(saveExit,false);
     guest.text = code.text = scoreline.text = message.text = "";
     clearPanel("Online play");
     show(leave,false);
@@ -55,7 +102,10 @@ private function openMenu():void {
     show(choices,false);
     show(setup,true);
 }
-private function hostGame():void {
+private function hostGame(restore:Boolean=false):void {
+    journal = restore ? savedGames.selectedItem.path :
+        saveFolder.resolvePath("match-"+new Date().time+".log");
+    logEvent(restore ? "resume" : "new host");
     clearPanel("Loading game…");
     clientBounds = stage.nativeWindow.bounds;
     movie = new Loader();
@@ -78,8 +128,24 @@ private function startHost():void {
     stage.displayState = StageDisplayState.NORMAL;
     stage.scaleMode = StageScaleMode.NO_SCALE;
     stage.nativeWindow.bounds = clientBounds;
-    match = new MatchSession(new TurnAuthority(app,0,level.selectedIndex+2),null,0,true);
-    guest.text = match.invitation(1);
+    try {
+        var tape:DrawTape = new DrawTape(journal);
+        var players:int = tape.seats || (seats.selectedIndex+2);
+        var difficulty:int = tape.level || (level.selectedIndex+2);
+        app.matchDraws(tape.draw);
+        var core:TurnAuthority = new TurnAuthority(app,0,difficulty,players);
+        match = new MatchSession(core,journal,0,true,tape);
+        var labels:Array = [];
+        for (var i:int=2;i<=players;++i) labels.push("Seat "+i);
+        inviteSeat.dataProvider = labels;
+        inviteSeat.selectedIndex = 0;
+        updateInvite();
+    } catch (error:Error) {
+        logEvent("host initialization failed "+error.errorID);
+        openMenu();
+        message.text = "Could not open this match. Check save integrity, version and free space.";
+        return;
+    }
     auth = match.invitation(0).split(" ");
     connectSeat();
 }
@@ -95,6 +161,9 @@ private function joinGame():void {
 private function connectSeat():void {
     clearPanel("Connecting…");
     revision = -1;
+    reconnectReason = "Check your invitation and connection. A seat can take 30 seconds to release.";
+    logEvent("connecting");
+    show(saveExit,match != null);
     lastLobby = message.text = scoreline.text = "";
     show(home,false);
     show(leave,true);
@@ -105,13 +174,14 @@ private function disconnected():void {
     if (heading.text == "Game over") return;
     clearTimeout(timerId);
     pending = false;
+    logEvent("disconnected revision "+revision);
     clearPanel("Disconnected");
     scoreline.text = "";
-    report.text = match ? "Hosting continues. Reconnect to reclaim your seat." :
-        "Check the invitation and tunnel. Only one connection per seat is allowed.";
+    report.text = match ? (match.failed ? "Host stopped. Check free space and resume the last saved match." :
+        "Hosting continues. Reconnect to reclaim your seat or save and exit.") : reconnectReason;
     choices.enabled = true;
-    button("Reconnect",connectSeat);
-    button(match ? "End hosted game" : "Back to menu",openMenu);
+    if (!match || !match.failed) button("Reconnect",connectSeat);
+    if (!match) button("Back to menu",openMenu);
     show(leave,false);
 }
 private function button(label:String, fn:Function, enabled:Boolean=true):void {
@@ -134,7 +204,13 @@ private function action(entry:Array):void {
         var n:String = String(entry[2]);
         if (entry[1] == "amount") {
             if (!amount.length) { message.text = "Enter a number."; return; }
-            n = String(int(amount.text));
+            n = String(Number(amount.text));
+        } else if (entry[1] == "company") {
+            n = company.text.replace(/^\s+|\s+$/g,"").replace(/ /g,"_");
+            if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/.test(n)) {
+                message.text = "Use 1–24 letters, digits, spaces or hyphens. Begin with a letter or digit.";
+                return;
+            }
         }
         request([entry[1],serial+1,revision,n].join(" "));
     });
@@ -149,12 +225,21 @@ private function receiveFrame(frame:String):void {
             lastLobby = frame;
             clearPanel("Lobby");
             show(inviteBox,match != null);
-            scoreline.text = levels[int(f[3])-2]+"    •    Seat "+(int(f[2])+1);
+            mySeat = int(f[2]);
+            logEvent("lobby seat "+mySeat);
+            scoreline.text = "Connected   •   "+levels[int(f[3])-2]+"    •    Seat "+(int(f[2])+1);
             var states:Array = ["Open","Connected","Ready"];
-            report.text = "01    Host         "+states[int(f[4])]+"\n\n02    Guest       "+states[int(f[5])];
+            var list:Array = [];
+            var readyToStart:Boolean = true;
+            for (var i:int=4; i<f.length; ++i) {
+                list.push("0"+(i-3)+(i == 4 ? "    Host         " : "    Guest       ")+states[int(f[i])]+
+                    (i == mySeat+4 ? "   (you)" : ""));
+                if (f[i] != "2") readyToStart = false;
+            }
+            report.text = list.join("\n")+"\n\nSix computer opponents play automatically.";
             button(f[4+int(f[2])] == "2" ? "Unready" : "Ready",function():void { request("ready"); });
-            if (f[2]=="0") button("Start game",function():void { request("start"); },f[4]=="2" && f[5]=="2");
-            message.text = "Both players must be ready before the host starts.";
+            if (f[2]=="0") button("Start game",function():void { request("start"); },readyToStart);
+            message.text = "All seats must be ready. Send each guest their own private invitation.";
         }
     } else if (f[1] == "page") {
         if (f.length != 4 || chunk >= 999) { link.close(); return; }
@@ -169,8 +254,10 @@ private function receiveFrame(frame:String):void {
             clearPanel(page[0]);
             report.text = page[1];
             report.verticalScrollPosition = 0;
+            company.text = "";
             amount.text = page.length > 3 ? page[3] : "";
             for each (var entry:Array in page[2]) {
+                if (entry[1] == "company") show(company,true);
                 if (entry[1] == "amount") show(amount,true);
                 action(entry);
             }
@@ -180,6 +267,8 @@ private function receiveFrame(frame:String):void {
         if (revision != int(f[2]) || f[1] != "state") {
             revision = int(f[2]);
             serial = int(f[6]);
+            logEvent("revision "+revision+" owner "+int(f[3])+" week "+int(f[4]));
+            reconnectReason = "Connection lost. Reconnect with this seat. If the host resumed a save, use a new invitation.";
             scoreline.text = "Week "+f[4]+"    •    Turn "+(int(f[3])+1);
             message.text = f[1]=="ok" || f[1]=="state" ? "" : "Command rejected ("+f[1]+").";
             if (f[7] == "Done") {
@@ -187,13 +276,14 @@ private function receiveFrame(frame:String):void {
                 scoreline.text = "Week "+f[4];
                 report.text = int(f[5]) >= 7 ? "Opponent "+(int(f[5])-6)+" wins." : "Player "+(int(f[5])+1)+" wins.";
                 show(leave,false);
+                show(saveExit,false);
                 show(home,true);
                 return;
             } else if (f[7] == "Wait") {
                 clearPanel("Waiting for your turn");
                 report.text = "Player "+(int(f[3])+1)+" is playing. Your controls will appear automatically.";
             } else {
-                scoreline.text += "    •    Cash "+f[9]+"    •    Cargo "+f[10];
+                scoreline.text = "You  •  P"+(int(f[3])+1)+"  •  Week "+f[4]+"  •  "+f[9]+" cr  •  "+f[10]+" t";
                 clearPanel("Your turn");
                 buffer = "";
                 chunk = 0;

@@ -25,8 +25,18 @@ FFDEC_JAR="${FFDEC_JAR:-/usr/share/java/ffdec/ffdec.jar}"
 command -v java >/dev/null || { echo "error: java not on PATH" >&2; exit 1; }
 [[ -f "$FFDEC_JAR" ]] || { echo "error: $FFDEC_JAR not found" >&2; exit 1; }
 
+SRC="$ROOT/app/src"
+case "${1:-baseline}" in
+  baseline) ;;
+  online) OUT="$ROOT/build/Online.swf" ;;
+  *) echo "usage: $0 [baseline|online]" >&2; exit 2 ;;
+esac
 echo "==> preparing buildable source tree"
 python3 "$ROOT/tools/prepare_build.py"
+if [[ ${1:-baseline} == online ]]; then
+    python3 "$ROOT/tools/overlay.py"
+    SRC="$ROOT/build/online"
+fi
 
 # The document class is the generated Flex SystemManager; the application class
 # itself is only referenced by name at runtime, so force-link the entry points
@@ -111,7 +121,7 @@ mkdir -p "$ROOT/build"
 # must place the application class on frame 2 explicitly, with the same
 # FrameLabel the original binary has.
 FLEX_HOME="$SDK" AIR_HOME="$SDK" "$SDK/bin/amxmlc" \
-    -source-path "$ROOT/app/src" \
+    -source-path "$SRC" \
     -locale= \
     "-includes=$INCLUDES" \
     "-frames.frame=Gazillionaire,Gazillionaire" \
@@ -120,7 +130,7 @@ FLEX_HOME="$SDK" AIR_HOME="$SDK" "$SDK/bin/amxmlc" \
     -target-player=32.0 \
     -swf-version=43 \
     -output "$OUT" \
-    "$ROOT/app/src/_Gazillionaire_mx_managers_SystemManager.as"
+    "$SRC/_Gazillionaire_mx_managers_SystemManager.as"
 
 echo "==> restoring MXML-backend namespace encodings"
 # Six methods were synthesized by the original MXML compiler's backend, which

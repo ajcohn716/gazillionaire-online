@@ -43,9 +43,12 @@ def compile_driver(work):
                 core.submit(0, 2, 1, "sell", 0) != "ok" ||
                 bytesHash(app.g.serialize()) != 939968571)
                 throw new Error("baseline mismatch " + core.view(0) + " " + bytesHash(app.g.serialize()));
-            server = app.listenMarket(core);
+            var checkpoint:File = new File(File.applicationDirectory.resolvePath("WORK_DIR/session.bin").nativePath);
+            server = app.listenMarket(core, checkpoint);
             write(server.invitation(0) + "\\n" + server.invitation(1));
             setInterval(function():void {
+                if (File.applicationDirectory.resolvePath("WORK_DIR/restart").exists)
+                    NativeApplication.nativeApplication.exit(bytesHash(app.g.serialize()) == 3294458646 ? 0 : 1);
                 if (File.applicationDirectory.resolvePath("WORK_DIR/stop").exists)
                     NativeApplication.nativeApplication.exit(bytesHash(app.g.serialize()) == 939968571 ? 0 : 1);
             }, 100);
@@ -177,21 +180,8 @@ def main():
         compile_driver(work)
         def win(path):
             return subprocess.check_output(['winepath', '-w', path], text=True).strip()
-        process = subprocess.Popen(['wine', SDK/'bin/adl.exe', '-profile',
-                                    'extendedDesktop', win(work/'app.xml'), win(ROOT)])
-        try:
-            for _ in range(450):
-                if (work/'ready').exists():
-                    data = (work/'ready').read_text()
-                    if data.startswith('ERROR'):
-                        raise RuntimeError(data)
-                    if len(data.splitlines()) == 2:
-                        break
-                if process.poll() is not None:
-                    raise RuntimeError('AIR exited before setup')
-                time.sleep(.1)
-            else:
-                raise TimeoutError('AIR setup')
+        cmd = ['wine', SDK/'bin/adl.exe', '-profile', 'extendedDesktop', win(work/'app.xml'), win(ROOT)]
+        with running_server(cmd, work) as (process, data):
             exercise(data.splitlines())
             with endpoint(data.splitlines()[0], work) as invitation:
                 (child/'invitation').write_text(invitation)
@@ -199,14 +189,68 @@ def main():
                                 win(child/'app.xml'), win(child)], timeout=30, check=True)
             if (child/'passed').read_text() != 'PASS':
                 raise RuntimeError("AIR peer did not finish")
+            checkpoint_trade(data, False)
+            (work/'restart').touch()
+            if process.wait(15):
+                raise RuntimeError("pre-restart save differs from buy fixture")
+        (work/'restart').unlink()
+        (work/'session.bin.pending').write_bytes(b'incomplete')
+        with running_server(cmd, work) as (process, restored):
+            if [line.split()[1:] for line in restored.splitlines()] != [line.split()[1:] for line in data.splitlines()]:
+                raise RuntimeError("session credentials changed on restart")
+            checkpoint_trade(restored, True)
             (work/'stop').touch()
             if process.wait(15):
                 raise RuntimeError('Final save differs from baseline')
             print('PASS: local and TCP quick trades, baseline hashes, rejection, privacy and reconnect')
-        finally:
-            if process.poll() is None:
-                process.terminate()
-                process.wait(10)
+        damaged = bytearray((work/'session.bin').read_bytes())
+        damaged[-5] ^= 1
+        (work/'session.bin').write_bytes(damaged)
+        (work/'ready').unlink()
+        rejected = subprocess.run(cmd, timeout=45)
+        if rejected.returncode != 2 or 'checkpoint checksum' not in (work/'ready').read_text():
+            raise RuntimeError("corruption was not rejected")
+        print('PASS: restart, replay rejection, pending file isolation and corruption detection')
+
+
+def checkpoint_trade(data, restored):
+    port, sid, key = data.splitlines()[0].split()
+    with socket.create_connection(('127.0.0.1', int(port)), timeout=4) as s:
+        def expect(request, reply):
+            s.sendall(packet(f'1 {sid} {request}'))
+            if receive(s) != '1 ' + reply:
+                raise RuntimeError('incorrect checkpoint response')
+        if restored:
+            expect('hello ' + key, 'state 7 0 99184 34')
+            expect('buy 7 7 0', 'duplicate 7 0 99184 34')
+            expect('sell 8 7 0', 'ok 8 0 100000 0')
+        else:
+            expect('hello ' + key, 'state 6 0 100000 0')
+            expect('buy 7 6 0', 'ok 7 0 99184 34')
+
+
+@contextmanager
+def running_server(cmd, work):
+    ready = work/'ready'
+    ready.unlink(missing_ok=True)
+    process = subprocess.Popen(cmd)
+    try:
+        for _ in range(450):
+            if ready.exists():
+                data = ready.read_text()
+                if data.startswith('ERROR'):
+                    raise RuntimeError(data)
+                if len(data.splitlines()) == 2:
+                    yield process, data
+                    return
+            if process.poll() is not None:
+                raise RuntimeError('AIR exited before setup')
+            time.sleep(.1)
+        raise TimeoutError('AIR setup')
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            process.wait(10)
 
 
 if __name__ == '__main__':

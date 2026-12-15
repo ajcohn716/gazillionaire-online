@@ -18,6 +18,23 @@ package {
             controls = app.frame_globals;
         }
 
+        private var checkpoint:MarketCheckpoint;
+
+        public function attach(storage:MarketCheckpoint):void {
+            if (checkpoint) throw new Error("storage already attached");
+            var saved:Object = storage.load();
+            if (saved == null) {
+                storage.save(state, revision, int(last[owner]));
+            } else {
+                app.g = state = saved.game;
+                owner = state.player;
+                revision = saved.revision;
+                last[owner] = saved.last;
+                app.frm_Market_refresh_grid(0);
+            }
+            checkpoint = storage;
+        }
+
         public function view(slot:int):Array {
             var result:Array = [revision, owner];
             if (slot == owner) {
@@ -54,6 +71,7 @@ package {
                 controls[109] = item;
                 if (action == "buy") app.frm_Market_buy();
                 else app.frm_Market_sell();
+                if (checkpoint) checkpoint.save(candidate, revision + 1, id);
                 state = candidate;
                 ++revision;
                 last[slot] = id;

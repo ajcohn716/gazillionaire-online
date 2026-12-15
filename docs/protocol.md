@@ -18,5 +18,21 @@ are independent random 24-byte values encoded as lowercase hex.
 Close on malformed framing, version, authentication or schema errors. Limit
 eight peers, 5 seconds to authenticate, 24 requests per second per connection,
 8192 buffered incoming bytes and a 4096-byte outbound high-water mark.
-The credentials expire with the process. No TLS, restart recovery, token
+The credentials expire with the process unless checkpointed. No TLS, token
 rotation or Internet listener. Do not forward this test service publicly.
+
+## Private market checkpoint v1
+
+A trusted server can supply a private checkpoint path when creating the
+listener. Header 0x474D0001, revision, highest committed owner ID, owner
+slot, credential count, session and slot tokens (writeUTF), original
+GameType payload and CRC32 use big-endian AIR ByteArray encoding. This
+single-owner phase ends before any turn change. Never load client data as
+a checkpoint. The tokens are plaintext. Restrict the whole directory to
+the server account. CRC detects accidental damage only.
+
+An initial save precedes listening. Each candidate is written to a sibling
+.pending file, closed and moved over the committed file before returning ok.
+A restart checks size, checksum, version, metadata, credentials and payload,
+and ignores the pending file. Reconnect using the same session and token
+at the newly assigned port. No fsync or power-loss guarantee was tested.

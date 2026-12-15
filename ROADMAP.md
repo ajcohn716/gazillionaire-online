@@ -22,7 +22,9 @@
   Extend to partial amounts, finance, other actions, AI and complete turns.
 * **4 — Pending.** Integrate the game clients, lobby, waiting, host/join,
   reconnect UI and Windows interoperability tests.
-* **5 — Pending.** Validate safe checkpoint boundaries, persist identities
+* **5 — Market checkpoint only.** Orderly restart, token continuity, replay
+  rejection, incomplete pending file and corruption tests passed. Fixed a
+  shared-array mutation that dropped session metadata. Validate other boundaries
   and revisions, test crash recovery and implement dedicated service.
 * **6–7 — Pending.** Validate cross-network transport, migration, installer,
   uninstall, release packaging and full scripted match regression.

@@ -1,5 +1,6 @@
 package {
     import flash.events.*;
+    import flash.filesystem.File;
     import flash.net.*;
     import flash.utils.*;
     import flash.crypto.generateRandomBytes;
@@ -14,10 +15,16 @@ package {
         private var session:String;
         private var slots:Array = [];
 
-        public function MarketServer(core:MarketAuthority, players:int) {
+        public function MarketServer(core:MarketAuthority, players:int, file:File = null) {
             authority = core;
             session = token();
             for (var i:int = 0; i < players; i++) keys.push(token());
+            if (file) {
+                var credentials:Array = [session].concat(keys);
+                core.attach(new MarketCheckpoint(file, credentials));
+                session = credentials[0];
+                keys = credentials.slice(1);
+            }
             listener.addEventListener(ServerSocketConnectEvent.CONNECT, accept);
             listener.bind(0, "127.0.0.1");
             listener.listen(8);

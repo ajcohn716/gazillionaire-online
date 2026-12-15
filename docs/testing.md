@@ -33,3 +33,9 @@ To opt into the separate single-account Steam sidecar experiment, follow
 [the probe setup](steamworks-feasibility.md#experimental-linux-transport).
 Default tests never call Steam. The AIR peer is a scripted client with no
 rendered UI. Private test files are written inside a temporary build directory.
+
+After the AIR peer exits, the runner buys again and shuts down the authority.
+It leaves an incomplete pending file and launches a fresh AIR process, verifies
+the credentials, cash and cargo, retries the previous ID and sells back to the
+baseline state. A third launch must reject a one-bit payload change before
+listening. This is orderly restart coverage for a quick-trade boundary only.

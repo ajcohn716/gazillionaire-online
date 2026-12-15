@@ -22,9 +22,9 @@ game.write_text(text.replace(anchor, """      public function onlineMarket() : O
          return new MarketAuthority(this);
       }
 
-      public function listenMarket(core:Object) : Object
+      public function listenMarket(core:Object, file:File = null) : Object
       {
-         return new MarketServer(MarketAuthority(core), g.playerNumberOf);
+         return new MarketServer(MarketAuthority(core), g.playerNumberOf, file);
       }
 
 """ + anchor))

@@ -20,7 +20,9 @@ its counts and use bootstrap as the strict gate.
 
 The market runner creates a temporary driver from the upstream fixture setup,
 waits for Flex initialization, checks baseline serialized hashes on local
-buy/sell, then drives two Python TCP peers against the live AIR SWF.
+buy/sell, then drives two Python TCP peers against the live AIR SWF. A second AIR
+process authenticates with one slot, buys, replays the buy and sells through
+GameTransport and TcpTransport. The harness requires its success marker.
 It checks slot privacy, authentication, bad lengths and versions, malformed
 commands, turn order, resources, stale and replayed actions, reconnect and
 the final serialized hash. It does not complete a match or test a remote UI.

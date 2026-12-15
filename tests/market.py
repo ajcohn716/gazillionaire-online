@@ -1,6 +1,7 @@
 """Exercise original AS3 handlers through local dispatch and two TCP clients."""
 import os
 from pathlib import Path
+import shutil
 import socket
 import struct
 import subprocess
@@ -67,6 +68,19 @@ def compile_driver(work):
                    env=dict(os.environ, FLEX_HOME=str(SDK), AIR_HOME=str(SDK)), check=True)
 
 
+def compile_peer(work):
+    child = work/'peer'
+    child.mkdir()
+    shutil.copyfile(ROOT/'tests/AirPeer.as', child/'AirPeer.as')
+    desc = (ROOT/'tools/difftest/probe-app.xml').read_text()
+    (child/'app.xml').write_text(desc.replace('gazprobe', 'gaztestpeer')
+                                .replace('build/probe.swf', 'AirPeer.swf'))
+    subprocess.run([SDK/'bin/amxmlc', '-target-player=32.0', '-swf-version=43',
+                    '-source-path+=' + str(ROOT/'multiplayer'), child/'AirPeer.as'],
+                   env=dict(os.environ, FLEX_HOME=str(SDK), AIR_HOME=str(SDK)), check=True)
+    return child
+
+
 def packet(text):
     return struct.pack('!H', len(text)) + text.encode('ascii')
 
@@ -127,6 +141,7 @@ def exercise(lines):
 def main():
     with tempfile.TemporaryDirectory(dir=ROOT/'build') as directory:
         work = Path(directory)
+        child = compile_peer(work)
         compile_driver(work)
         def win(path):
             return subprocess.check_output(['winepath', '-w', path], text=True).strip()
@@ -146,6 +161,11 @@ def main():
             else:
                 raise TimeoutError('AIR setup')
             exercise(data.splitlines())
+            (child/'invitation').write_text(data.splitlines()[0])
+            subprocess.run(['wine', SDK/'bin/adl.exe', '-profile', 'extendedDesktop',
+                            win(child/'app.xml'), win(child)], timeout=30, check=True)
+            if (child/'passed').read_text() != 'PASS':
+                raise RuntimeError("AIR peer did not finish")
             (work/'stop').touch()
             if process.wait(15):
                 raise RuntimeError('Final save differs from baseline')

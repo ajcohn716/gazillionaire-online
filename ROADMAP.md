@@ -16,7 +16,8 @@
   started. Complete alias, timer, event and intermediate save tracing.
 * **2–3 — Quick market slice only.** Original handler hashes matched local
   and loopback TCP. Corrected nested loader startup race by waiting for Flex
-  initialization. Two scripted peers verified rejection and reconnect.
+  initialization. Two scripted peers verified rejection and reconnect. An independent
+  AIR process then traded against the same AIR server through TcpTransport.
   Extend to partial amounts, finance, other actions, AI and complete turns.
 * **4 — Pending.** Integrate the game clients, lobby, waiting, host/join,
   reconnect UI and Windows interoperability tests.

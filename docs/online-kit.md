@@ -1,4 +1,4 @@
-# Online development kit 0.1.0-dev.1
+# Online development kit 0.1.0-dev.2
 
 This source kit needs a local purchased Steam installation. Nothing is
 installed over the original. Keep each version in its own directory.
@@ -12,9 +12,9 @@ From the directory containing the archive and checksum file run the
 following. Inspect the archive source before executing any build scripts.
 
 ```sh
-sha256sum -c gazillionaire-online-0.1.0-dev.1.tar.gz.sha256
-tar -xzf gazillionaire-online-0.1.0-dev.1.tar.gz
-cd gazillionaire-online-0.1.0-dev.1
+sha256sum -c gazillionaire-online-0.1.0-dev.2.tar.gz.sha256
+tar -xzf gazillionaire-online-0.1.0-dev.2.tar.gz
+cd gazillionaire-online-0.1.0-dev.2
 export JAVA_HOME=/path/to/jdk-17
 export FFDEC_JAR=/path/to/ffdec.jar
 tools/build-online.sh "/path/to/steamapps/common/Gazillionaire"
@@ -63,3 +63,8 @@ two archives, compares their bytes, verifies the checksum and path list,
 then rebuilds the offline baseline, client and dedicated host in a new
 directory using only the local SDK and existing original assets. Flex
 requires a nonzero file timestamp. Packaged files use January 1, 2000 UTC.
+
+If a dev.1 host reports error #1069 for currentStrings, use the updated
+build scripts and run `tools/build-client.sh` with the existing Online.swf.
+Close any older running client before relaunching. No game data changes
+are required.

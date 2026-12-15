@@ -8,7 +8,7 @@ import tarfile
 from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = 'gazillionaire-online-0.1.0-dev.1'
+NAME = 'gazillionaire-online-0.1.0-dev.2'
 MANIFEST = ROOT/'tools/online-files.txt'
 
 

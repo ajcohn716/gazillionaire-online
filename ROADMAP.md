@@ -69,3 +69,15 @@ Duplicate IDs and altered or incomplete journals were rejected. The server
 records actual random results. The systemd unit was checked locally with
 its install path substituted. Debian, LXC, power-loss handling, migration
 and long dedicated matches remain unverified.
+
+## Host startup regression
+
+The dev.1 normal build compiled the MXML as ui::GazOnline. Its package
+could not resolve the loaded game's internal currentStrings field and Create
+lobby failed with #1069. The scripted build staged the source outside ui
+and missed this. Both builds now stage the same default-package entry point.
+The host also restores the lobby window after the loaded game applies its own
+fullscreen settings. See [normal launcher regression](docs/testing.md).
+The normal launcher passed creation, invitation copy, guest authentication
+and readiness on the private display. The scripted two-client check passed
+reconnection, ship selection and the first turn after the change.

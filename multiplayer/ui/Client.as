@@ -1,4 +1,7 @@
 import flash.display.Loader;
+import flash.display.StageDisplayState;
+import flash.display.StageScaleMode;
+import flash.geom.Rectangle;
 import flash.events.*;
 import flash.net.URLRequest;
 import flash.system.*;
@@ -8,6 +11,7 @@ import mx.core.UIComponent;
 
 [Bindable] private var levels:Array = ["Novice","Beginner","Intermediate","Expert","Master"];
 private var movie:Loader;
+private var clientBounds:Rectangle;
 private var match:MatchSession;
 private var link:GameTransport;
 private var auth:Array;
@@ -53,6 +57,7 @@ private function openMenu():void {
 }
 private function hostGame():void {
     clearPanel("Loading game…");
+    clientBounds = stage.nativeWindow.bounds;
     movie = new Loader();
     movie.mouseChildren = movie.mouseEnabled = movie.visible = false;
     stage.addChild(movie);
@@ -68,6 +73,11 @@ private function startHost():void {
     var globals:Class = movie.contentLoaderInfo.applicationDomain.getDefinition("mx.core.FlexGlobals") as Class;
     var app:Object = globals.topLevelApplication;
     if (!app || !app.initialized || !app.currentStrings) { timerId=setTimeout(startHost,100); return; }
+    // The embedded WindowedApplication applies the offline window size and
+    // fullscreen preference to our shared stage during startup.
+    stage.displayState = StageDisplayState.NORMAL;
+    stage.scaleMode = StageScaleMode.NO_SCALE;
+    stage.nativeWindow.bounds = clientBounds;
     match = new MatchSession(new TurnAuthority(app,0,level.selectedIndex+2),null,0,true);
     guest.text = match.invitation(1);
     auth = match.invitation(0).split(" ");

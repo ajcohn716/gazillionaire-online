@@ -66,9 +66,11 @@ probes/steam/bridge.h
 probes/steam/main.cpp
 probes/steam/test-steam.sh
 tests/AirPeer.as
+tests/client-lobby.sh
 tests/client.sh
 tests/compare-actions.sh
 tests/dedicated.py
+tests/lobby-seat.py
 tests/market.py
 tests/market.sh
 tests/match.sh

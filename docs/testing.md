@@ -93,3 +93,12 @@ week 91 with winner 12. The transition checker compares every revision, week,
 seat, phase before and after, AI count, RNG count and first winner against the
 TCP fixture. Button IDs differ from direct intents and are excluded. This
 check does not compare each saved byte or test manual mouse positioning.
+
+### Normal launcher regression
+
+Run `tests/client-lobby.sh` after building Online.swf. This uses xdotool
+and xclip inside the muted Xvfb session. It launches the regular client
+through tools/play-online.sh, clicks Create lobby and Copy, then verifies
+the guest can authenticate and ready over loopback. The invitation stays
+on the disposable display. This test is separate from the scripted client
+build because different Flex source roots previously hid a startup failure.

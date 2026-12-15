@@ -4,12 +4,16 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 source tools/paths.sh
 out=$ROOT/build/client
-src=multiplayer/ui/GazOnline.mxml
+if [[ ${1:-} == smoke ]]; then out=$ROOT/build/client-test; fi
+
+# Flex derives the MXML package from its path relative to the source root.
+# Compile both clients in the default package, where the game declares its
+# internal startup fields. Compiling multiplayer/ui directly creates ui::GazOnline.
+mkdir -p "$out/src"
+src="$out/src/GazOnline.mxml"
+cp multiplayer/ui/{Client.as,GazOnline.mxml} "$out/src/"
 if [[ ${1:-} == smoke ]]; then
-    out=$ROOT/build/client-test
-    mkdir -p "$out/src"
-    cp multiplayer/ui/Client.as tests/match/{Smoke,Strategy}.as "$out/src/"
-    src="$out/src/GazOnline.mxml"
+    cp tests/match/{Smoke,Strategy}.as "$out/src/"
     # Only the disposable smoke build receives the scripted seat and seed hook.
     sed -i -e 's/TurnAuthority(app,0,/TurnAuthority(app,fixtureSeed,/' \
         -e '/revision = int(f\[2\]);/a\            currentView = f.slice(2);' \
@@ -18,7 +22,6 @@ if [[ ${1:-} == smoke ]]; then
     sed -e 's/openMenu()/openMenu(); beginSmoke()/' -e '/Script source=/a\    <mx:Script source="Smoke.as"/>' multiplayer/ui/GazOnline.mxml > "$src"
 fi
 sdk=$ROOT/sdk
-mkdir -p "$out"
 ln -sfn "$DATA/original/swf" "$out/SWF"
 ln -sfn "$DATA/original/resources" "$out/resources"
 ln -sfn "$DATA/assets/audio" "$out/MP3"

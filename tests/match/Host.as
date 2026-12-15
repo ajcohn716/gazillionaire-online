@@ -8,6 +8,7 @@ package {
     import flash.filesystem.*;
 
     public class Host extends Sprite {
+        private var server:MatchSession;
         private var movie:Loader = new Loader();
         private var core:TurnAuthority;
         private var bots:Array = [new Strategy(), new Strategy()];
@@ -31,7 +32,21 @@ package {
             var app:Object = fg.topLevelApplication;
             if (!app || !app.currentStrings || !app.initialized) { setTimeout(start,100); return; }
             core = new TurnAuthority(app,1234);
-            step();
+            var rootDir:File = new File(File.applicationDirectory.nativePath);
+            if (!rootDir.resolvePath("network").exists) { step(); return; }
+            var journal:File = rootDir.resolvePath("match.log");
+            server = new MatchSession(core,journal,journal.exists ? 0 : 3);
+            var info:FileStream = new FileStream();
+            info.open(rootDir.resolvePath("ready"),FileMode.WRITE);
+            info.writeUTFBytes(server.invitation(0) + "\n" + server.invitation(1));
+            info.close();
+            setInterval(function():void {
+                if (rootDir.resolvePath("stop").exists) {
+                    if (!server.paused && !core.finished) throw new Error("premature stop");
+                    if (core.finished) trace("COMPLETE",core.winner,core.round,core.trades,core.decisions,core.ai);
+                    NativeApplication.nativeApplication.exit(0);
+                }
+            },100);
         }
         private function step():void {
             for (var i:int=0; i<8 && !core.finished; ++i) {

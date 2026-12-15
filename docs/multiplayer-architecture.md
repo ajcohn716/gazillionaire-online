@@ -51,3 +51,23 @@ The independent AIR test peer selects TcpTransport directly or the experimental
 SteamTransport. The latter talks only to a local C++ relay with one expected
 Steam peer. Both implement GameTransport. The production decision remains
 open until two authorized owners can exercise session establishment.
+
+## Match authority
+
+The v2 host loads Online.swf in an isolated application domain on the AIR
+display list. TurnAuthority invokes an explicit subset of original methods.
+Selection of a Flex ViewStack child runs the original show/hide callbacks,
+including the scheduler, interest, payroll, fuel, fees, opponent purchases,
+price changes, events, auction resolution and victory. validateNow settles
+screen changes. Travel1 uses the game's fast path to stop the animation timer.
+Popup selection has priority over the main screen. Travel2's selected layout
+and visible buttons distinguish a choice from a report. Server-side slot,
+revision and action checks precede dispatch. An unexpected error during a
+command stops service so unacknowledged in-memory state is never served.
+Full gameplay uses one persistent GameType reference, including transient
+state that the earlier market-only copy approach could not retain.
+
+The original WinGame3 No retires the current human and can continue scheduling
+others. Only returning to NewOrContinue ends this match. First winner and
+current owner are separate. The deterministic policy is test code, never
+part of simulation. Clients receive no callable method names.

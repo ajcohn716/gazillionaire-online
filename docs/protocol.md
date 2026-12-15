@@ -36,3 +36,24 @@ An initial save precedes listening. Each candidate is written to a sibling
 A restart checks size, checksum, version, metadata, credentials and payload,
 and ignores the pending file. Reconnect using the same session and token
 at the newly assigned port. No fsync or power-loss guarantee was tested.
+
+## Match protocol v2
+
+The match listener reuses the TCP framing and authentication with version 2.
+Clients send `2 SESSION ACTION ID EXPECTED ARG`. A ping has only version,
+session and ping. Each seat sees status, revision, current owner, week, first
+winner, its own last committed ID and a phase. Wait hides the current player's
+screen and assets. A participant sees only their own additional market and
+operational data. On the market screen the compact offers contain base-36
+commodity index, lowest supply planet, price, available volume and holdings.
+No private player savings, opponents' portfolios, event queue, upcoming RNG
+or saved game is sent. The server caps v2 at 128 frames per connection per
+second. One command per revision serializes play.
+
+The deterministic test host logs session secrets and the initial generator
+state to a private journal. Each accepted command adds its intent and a
+fingerprint of the resulting game bytes, phase, owner, revision, week, RNG
+state and AI count before acknowledgment. Restart replays the original game
+and rejects damaged or divergent records. This is trusted test storage,
+with noncryptographic checks, no crash-safe truncation or power loss guarantee.
+An incomplete final record prevents recovery. Never exchange these logs.

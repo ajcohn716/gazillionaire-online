@@ -38,3 +38,13 @@ decisions. Player 2 went bankrupt in week 69. AI slot 12 won. The initial
 Master strategy spent no money because players started without cash and
 failed on bankruptcy. Added the actual bankruptcy handlers and a trading
 strategy using visible prices and supply. See docs/testing.md.
+
+## Independent AIR sessions
+
+The v2 loopback run completed the same 3,237-action match with two scripted
+AIR players and one authoritative game. Both agreed on revision 79 before
+an orderly restart and on revision 3,237, week 91, winner 12 after reconnect.
+The initial high-rate client disconnected at step 1,793. Pacing each action
+fixed the test without removing socket limits. The prior market suite passed
+after sharing the session listener. Whole-match crash recovery, human UI and
+additional seeds remain separate checks.

@@ -8,6 +8,7 @@ export WINEPREFIX="$PWD/build/wine-match" WINEDEBUG=-all
 unset WAYLAND_DISPLAY
 SDK="$ROOT/sdk"
 OUT=$PWD/build/match
+if [[ ${GAZ_STEAM_TEST:-0} == 1 ]]; then OUT="$OUT-steam"; export WINEPREFIX="$WINEPREFIX-steam"; fi
 mkdir -p "$OUT"
 ln -sfn "$DATA/original/swf" "$OUT/SWF"
 ln -sfn "$DATA/original/resources" "$OUT/resources"
@@ -15,6 +16,10 @@ ln -sfn "$DATA/assets/audio" "$OUT/MP3"
 ln -sfn "$DATA/assets/images" "$OUT/PNG"
 cp build/Online.swf "$OUT/"
 sed 's/gazprobe/gazmatchhost/g;s|build/probe.swf|Host.swf|;s/width>64/width>760/;s/height>64/height>570/' tools/difftest/probe-app.xml > "$OUT/app.xml"
-FLEX_HOME=$SDK AIR_HOME=$SDK "$SDK/bin/amxmlc" -debug=true -target-player=32.0 -swf-version=43 -source-path+="$ROOT/multiplayer/match" -output "$OUT/Host.swf" tests/match/Host.as
+FLEX_HOME=$SDK AIR_HOME=$SDK "$SDK/bin/amxmlc" -debug=true -target-player=32.0 -swf-version=43 -source-path+="$ROOT/multiplayer" -source-path+="$ROOT/multiplayer/match" -output "$OUT/Host.swf" tests/match/Host.as
+if [[ ${1:-} == network ]]; then
+    FLEX_HOME=$SDK AIR_HOME=$SDK "$SDK/bin/amxmlc" -debug=true -target-player=32.0 -swf-version=43 -source-path+="$ROOT/multiplayer" -output "$OUT/Peer.swf" tests/match/Peer.as
+    exec xvfb-run -a -s "-screen 0 1024x768x24 -nolisten tcp" python3 tests/match/run.py
+fi
 cd "$OUT"
 exec xvfb-run -a -s '-screen 0 1024x768x24 -nolisten tcp' timeout 150 wine "$SDK/bin/adl.exe" -profile extendedDesktop app.xml

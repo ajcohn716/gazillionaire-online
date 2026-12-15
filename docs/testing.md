@@ -57,3 +57,14 @@ AI choice. No scores, cash, targets, turn order or winner are preloaded.
 Inspect the step trace in ignored storage. Columns are revision, post-action
 week, acting slot, prior screen, action, argument, resulting screen, cumulative
 AI turns, draw count and first winner. These are private server diagnostics.
+
+Run `tests/match.sh network` for two scripted AIR clients and a third AIR
+process hosting the actual game. It challenges an inactive slot, disconnects,
+authenticates both clients and pauses at the first week-three PlayerTurn.
+All three processes exit. A fresh host replays 79 commands and verifies every
+serialized-state fingerprint. New clients reconnect with the same credentials
+and challenge duplicate IDs. Both must report the same final revision, owner,
+round and winner. The SHA-256 of LF-normalized step lines must equal the
+uninterrupted seed-1234 trace (ed542c56e2f363b83d4257a5a82ba485366caa2f62594aab0a6553f8a13b48fb).
+This compares network and local mod behavior. Original versus rebuilt
+bytecode and runtime fixtures remain separate gates.

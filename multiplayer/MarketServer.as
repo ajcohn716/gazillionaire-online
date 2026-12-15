@@ -1,128 +1,28 @@
 package {
-    import flash.events.*;
     import flash.filesystem.File;
-    import flash.net.*;
-    import flash.utils.*;
-    import flash.crypto.generateRandomBytes;
 
     public final class MarketServer {
-        private var listener:ServerSocket = new ServerSocket();
-        private var peers:Dictionary = new Dictionary();
-        private var monitor:Timer = new Timer(1000);
+        private var server:SessionServer;
         private var authority:MarketAuthority;
-        private var count:int;
-        private var keys:Array = [];
-        private var session:String;
-        private var slots:Array = [];
 
         public function MarketServer(core:MarketAuthority, players:int, file:File = null) {
             authority = core;
-            session = token();
-            for (var i:int = 0; i < players; i++) keys.push(token());
-            if (file) {
-                var credentials:Array = [session].concat(keys);
-                core.attach(new MarketCheckpoint(file, credentials));
-                session = credentials[0];
-                keys = credentials.slice(1);
-            }
-            listener.addEventListener(ServerSocketConnectEvent.CONNECT, accept);
-            listener.bind(0, "127.0.0.1");
-            listener.listen(8);
-            monitor.addEventListener(TimerEvent.TIMER, expire);
-            monitor.start();
+            server = new SessionServer(players, "1", dispatch, function(keys:Array):void {
+                if (file) core.attach(new MarketCheckpoint(file, keys));
+            });
         }
 
-        private function token():String {
-            var bytes:ByteArray = generateRandomBytes(24);
-            var s:String = "";
-            while (bytes.bytesAvailable) s += ("0" + bytes.readUnsignedByte().toString(16)).substr(-2);
-            return s;
-        }
+        public function invitation(slot:int):String { return server.invitation(slot); }
 
-        // Trusted local code receives only the requested slot's credential.
-        public function invitation(slot:int):String {
-            return listener.localPort + " " + session + " " + keys[slot];
-        }
-
-        private function accept(e:ServerSocketConnectEvent):void {
-            var socket:Socket = e.socket;
-            if (count >= 8) { socket.close(); return; }
-            ++count;
-            peers[socket] = {slot:-1, size:0, seen:getTimer(), start:getTimer(), requests:0};
-            socket.addEventListener(ProgressEvent.SOCKET_DATA, read);
-            socket.addEventListener(Event.CLOSE, closed);
-            socket.addEventListener(IOErrorEvent.IO_ERROR, closed);
-        }
-
-        private function expire(e:TimerEvent):void {
-            for (var key:Object in peers) {
-                var peer:Object = peers[key];
-                if (int(getTimer() - peer.seen) > (peer.slot < 0 ? 5000 : 30000)) drop(Socket(key));
-            }
-        }
-
-        private function closed(e:Event):void { drop(Socket(e.target)); }
-        private function drop(s:Socket):void {
-            if (!peers[s]) return;
-            var slot:int = peers[s].slot;
-            if (slot >= 0 && slots[slot] === s) slots[slot] = null;
-            delete peers[s];
-            --count;
-            if (s.connected) s.close();
-        }
-
-        private function read(e:ProgressEvent):void {
-            var s:Socket = Socket(e.target);
-            var peer:Object = peers[s];
-            if (!peer) return;
-            try {
-                if (s.bytesAvailable > 8192) { drop(s); return; }
-                while (s.bytesAvailable) {
-                    if (!peer.size) {
-                        if (s.bytesAvailable < 2) return;
-                        peer.size = s.readUnsignedShort();
-                        if (!peer.size || peer.size > 256) { drop(s); return; }
-                    }
-                    if (s.bytesAvailable < peer.size) return;
-                    if (int(getTimer() - peer.start) >= 1000) {
-                        peer.start = getTimer();
-                        peer.requests = 0;
-                    }
-                    if (++peer.requests > 24 || s.bytesPending > 4096) { drop(s); return; }
-                    var frame:String = "";
-                    while (peer.size > 0) {
-                        var c:int = s.readUnsignedByte();
-                        if (c < 32 || c > 126) { drop(s); return; }
-                        frame += String.fromCharCode(c);
-                        --peer.size;
-                    }
-                    var reply:String = route(s, peer, frame);
-                    if (!reply) { drop(s); return; }
-                    peer.seen = getTimer();
-                    s.writeShort(reply.length);
-                    s.writeUTFBytes(reply);
-                    s.flush();
-                }
-            } catch (err:Error) { drop(s); }
-        }
-
-        private function route(s:Socket, peer:Object, frame:String):String {
-            var parts:Array = frame.split(" ");
-            if (parts[0] !== "1" || parts[1] !== session) return null;
+        private function dispatch(slot:int, parts:Array):String {
             var status:String = "state";
-            if (peer.slot == -1) {
-                if (parts.length != 4 || parts[2] != "hello") return null;
-                var slot:int = keys.indexOf(parts[3]);
-                if (slot < 0 || slots[slot]) return null;
-                slots[slot] = s;
-                peer.slot = slot;
-            } else if (parts.length == 6 && /^(buy|sell)$/.test(parts[2]) &&
+            if (parts.length == 6 && /^(buy|sell)$/.test(parts[2]) &&
                        /^[1-9][0-9]{0,8}$/.test(parts[3]) &&
                        /^(0|[1-9][0-9]{0,8})$/.test(parts[4]) &&
                        /^(0|[1-9][0-9]?)$/.test(parts[5])) {
-                status = authority.submit(peer.slot, int(parts[3]), int(parts[4]), parts[2], int(parts[5]));
+                status = authority.submit(slot, int(parts[3]), int(parts[4]), parts[2], int(parts[5]));
             } else if (parts.length != 3 || parts[2] != "ping") return null;
-            return "1 " + status + " " + authority.view(peer.slot).join(" ");
+            return "1 " + status + " " + authority.view(slot).join(" ");
         }
     }
 }

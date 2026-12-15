@@ -110,3 +110,13 @@ auction bids. A separate run continued after the first victory and raised
 the target to 10 million at week 92. Six scripted human slots chose ships,
 entered the market and resumed the private page at revision 31 on the
 dedicated server. These tests do not establish all event outcomes.
+
+## Steam handoff
+
+The optional Linux helper now waits for a framed guest message before
+connecting to the AIR host. The five-second unauthenticated lifetime had
+previously started while the guest was still copying the invitation.
+A single-account bridge with an eight-second join delay completed 3,237
+actions with restart at 79. Remote invites, lobby discovery, joining,
+reconnection, route and full gameplay still require two licensed owners
+on separate networks. No public listing or external deployment.

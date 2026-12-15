@@ -8,7 +8,7 @@
 #include <string>
 
 struct Bridge {
-    int listener = -1, fd = -1;
+    int listener = -1, fd = -1, targetPort = 0;
     HSteamNetConnection connection = k_HSteamNetConnection_Invalid;
     std::string incoming, pending;
     unsigned sent = 0, received = 0;
@@ -21,6 +21,14 @@ struct Bridge {
 
     bool start(HSteamNetConnection handle, int serverPort) {
         connection = handle;
+        targetPort = serverPort;
+        // AIR drops unauthenticated sockets after five seconds. Wait for
+        // the guest's first frame while they copy their private invitation.
+        if (targetPort) return true;
+        return openSocket(0);
+    }
+
+    bool openSocket(int serverPort) {
         sockaddr_in addr{};
         addr.sin_family = AF_INET;
         addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
@@ -49,27 +57,7 @@ struct Bridge {
 
     bool pump() {
         if (!connection) return true;
-        if (fd < 0) {
-            fd = accept4(listener, nullptr, nullptr, SOCK_CLOEXEC);
-            if (fd < 0) return errno == EAGAIN || errno == EINTR;
-            close(listener);
-            listener = -1;
-        }
-        char buf[1024];
-        auto count = recv(fd, buf, sizeof(buf), MSG_DONTWAIT);
-        if (count == 0) { closed = true; return incoming.empty() && pending.empty(); }
-        if (count < 0 && errno != EAGAIN && errno != EINTR) return false;
-        if (count > 0) incoming.append(buf, count);
         auto *net = SteamNetworkingSockets();
-        while (incoming.size() >= 2) {
-            unsigned len = size(incoming.data());
-            if (!len || len > 256) return false;
-            if (incoming.size() < len+2) break;
-            if (net->SendMessageToConnection(connection, incoming.data(), len+2,
-                k_nSteamNetworkingSend_Reliable, nullptr) != k_EResultOK) return false;
-            incoming.erase(0, len+2);
-            ++sent;
-        }
         SteamNetworkingMessage_t *msg = nullptr;
         int n = net->ReceiveMessagesOnConnection(connection, &msg, 1);
         if (n < 0) return false;
@@ -81,6 +69,30 @@ struct Bridge {
             msg->Release();
             if (!valid) return false;
             ++received;
+        }
+        if (fd < 0 && targetPort) {
+            if (pending.empty()) return true;
+            if (!openSocket(targetPort)) return false;
+        }
+        if (fd < 0) {
+            fd = accept4(listener, nullptr, nullptr, SOCK_CLOEXEC);
+            if (fd < 0) return errno == EAGAIN || errno == EINTR;
+            close(listener);
+            listener = -1;
+        }
+        char buf[1024];
+        auto count = recv(fd, buf, sizeof(buf), MSG_DONTWAIT);
+        if (count == 0) { closed = true; return incoming.empty() && pending.empty(); }
+        if (count < 0 && errno != EAGAIN && errno != EINTR) return false;
+        if (count > 0) incoming.append(buf, count);
+        while (incoming.size() >= 2) {
+            unsigned len = size(incoming.data());
+            if (!len || len > 256) return false;
+            if (incoming.size() < len+2) break;
+            if (net->SendMessageToConnection(connection, incoming.data(), len+2,
+                k_nSteamNetworkingSend_Reliable, nullptr) != k_EResultOK) return false;
+            incoming.erase(0, len+2);
+            ++sent;
         }
         if (!pending.empty()) {
             auto wrote = send(fd, pending.data(), pending.size(), MSG_DONTWAIT | MSG_NOSIGNAL);

@@ -125,3 +125,20 @@ untested. The invite mode listens for GameLobbyJoinRequested_t from the
 expected friend and verifies the joined lobby's owner and probe tag.
 Route logging checks connected-state flags and the relay POP again on
 message delivery. No Steam invitations were sent during local testing.
+
+## Private alpha test path
+
+The [launcher test](steam-test.md) builds a Linux helper from a local
+hash-checked SDK archive. Its friends-only invitation, lobby search and
+explicit join modes also accept framed game traffic. The guest uses the
+local bridge port in its AIR invitation. The host connects to AIR only
+after the first validly framed remote message, so copying the invitation
+does not consume the five-second authentication window. Connected route
+and POP are sampled at the first received frame and every 100 thereafter.
+The human session timeout is twelve hours. The self-test now waits eight
+seconds before the first join. It remains a single-account experiment.
+
+The normal AIR lobby passed under the standalone Steam-installed Proton
+10 runtime on Arch. That run had no Steam overlay or publisher launch
+integration. Linux self-traffic, a readiness code and an initialized
+client cannot establish cross-network or SDR compatibility.

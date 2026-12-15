@@ -15,6 +15,7 @@ using namespace std::chrono_literals;
 struct Probe {
 #ifdef __linux__
     bool bridge = false;
+    unsigned lastFrames = 0;
     int port = 0;
     Bridge hostPipe, clientPipe;
 #endif
@@ -115,12 +116,18 @@ struct Probe {
 #ifdef __linux__
         if (bridge) {
             failed = !hostPipe.pump() || !clientPipe.pump();
+            const unsigned frames = hostPipe.received + clientPipe.received;
+            if (frames && (!lastFrames || frames >= lastFrames + 100)) {
+                reportRoute(link);
+                std::cout << "receivedFrames=" << frames << std::endl;
+                lastFrames = frames;
+            }
             if (clientPipe.closed || hostPipe.closed) {
                 done = true;
                 std::cout << "IPC sent/received: host " << hostPipe.sent << "/" << hostPipe.received
                           << ", client " << clientPipe.sent << "/" << clientPipe.received << std::endl;
-                if (local && (!hostPipe.sent || !clientPipe.sent ||
-                    hostPipe.sent != clientPipe.received || clientPipe.sent != hostPipe.received))
+                if (!frames || (local && (!hostPipe.sent || !clientPipe.sent ||
+                    hostPipe.sent != clientPipe.received || clientPipe.sent != hostPipe.received)))
                     failed = true;
             }
             return;
@@ -201,10 +208,11 @@ int main(int argc, char **argv) {
     Probe p;
     std::string mode = argc > 1 ? argv[1] : "status";
 #ifdef __linux__
-    if (mode == "bridge-self" || mode == "bridge-host" || mode == "bridge-join") {
+    if (mode == "bridge-self" || mode == "bridge-host" || mode == "bridge-join" ||
+        mode == "bridge-invite" || mode == "bridge-discover") {
         p.bridge = true;
         mode = mode.substr(7);
-        if (mode != "join") {
+        if (mode == "host" || mode == "self") {
             if (argc != (mode == "self" ? 3 : 4)) return 4;
             try { p.port = std::stoi(argv[argc-1]); } catch (const std::exception &) { return 4; }
             if (p.port < 1024 || p.port > 65535) return 4;
@@ -258,7 +266,7 @@ int main(int argc, char **argv) {
     }
     auto deadline = std::chrono::steady_clock::now() + (mode == "status" ? 15s : p.local ? 25s : 180s);
 #ifdef __linux__
-    if (p.bridge) deadline = std::chrono::steady_clock::now() + 600s;
+    if (p.bridge) deadline = std::chrono::steady_clock::now() + (p.local ? 600s : 12h);
 #endif
     int last = -999;
     while (!p.failed && !p.done && std::chrono::steady_clock::now() < deadline) {

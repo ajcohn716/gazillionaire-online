@@ -76,6 +76,9 @@ def run(host, peers, stage):
                 time.sleep(.05)
             else:
                 raise TimeoutError("Steam connection")
+            if stage == '1':
+                # The manual handoff can exceed the host pre-auth lifetime.
+                time.sleep(8)
         for slot, folder in enumerate(peers):
             (folder/'invitation').write_text(access[slot])
             sessions.append(launch(folder,f'peer{slot}-{stage}'))

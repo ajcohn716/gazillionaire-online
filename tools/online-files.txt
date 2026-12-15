@@ -66,9 +66,12 @@ multiplayer/ui/GazOnline.mxml
 probes/steam/CMakeLists.txt
 probes/steam/Test-Steam.cmd
 probes/steam/bridge.h
+probes/steam/loopback.h
 probes/steam/main.cpp
+probes/steam/seat.h
 probes/steam/test-steam.sh
 tests/AirPeer.as
+tests/SteamSetupTest.cs
 tests/WindowsSetupTest.cs
 tests/client-lobby.sh
 tests/client.sh
@@ -87,7 +90,11 @@ tests/match/Strategy.as
 tests/match/check_transitions.py
 tests/match/run.py
 tests/source-kit.sh
+tests/steam-launch.py
+tests/steam-loopback.cpp
+tests/steam-setup.sh
 tests/windows-setup.sh
+tools/SteamSetup.cs
 tools/WindowsSetup.cs
 tools/action_coverage.py
 tools/action_inventory.py

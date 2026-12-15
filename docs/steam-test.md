@@ -2,9 +2,45 @@
 
 Use two friends, each signed in to their own licensed copy of Gazillionaire
 on different networks. No router changes, VPN or port forwarding for this
-test. Leave the original game closed. Start with the short connectivity check. Never exchange passwords, access codes or saves.
+test. Leave the original game closed. Never exchange passwords, access codes or saves.
 
-## Play Online on Linux
+## Private Steam invitation
+
+Use the Windows **steam.1** installer or the current Linux **Play Online**
+launcher. Keep both launchers open. This test supports a host and one
+invited guest. Leave the SSH controls alone.
+
+1. On Windows run **gazillionaire-online-0.1.0-alpha.1-steam.1-setup.exe**
+   and choose **Install and verify**. The private build installs separately
+   from the first alpha. Select **Steam friends** and confirm the local
+   Gazillionaire test context. The authorized runtime is bundled. No SDK
+   installation is needed on Windows. On Linux, build the updated helper
+   once with **Set up Steam helper** if needed, then **Load Steam friends**.
+2. Both players select each other by name and check the SteamID, especially
+   for duplicate names. On Windows the guest clicks **Wait for invite**.
+   On Linux use **Wait for selected friend**. Leave the guest AIR game
+   closed. Wait for the message to accept in Steam before the host invites.
+3. The host chooses **Play**, creates a two-player lobby and clicks
+   **Copy** for Seat 2. Return to the launcher, choose **Invite selected
+   friend** on Linux or **Invite friend** on Windows and confirm the name.
+   The host helper reads the copied invitation locally. Never send or
+   paste it into Steam chat. Clear clipboard history if enabled.
+4. The guest accepts the invitation in Steam within three minutes. The
+   guest game should open directly in the lobby. Both choose **Ready**.
+   The host chooses **Start game**. Keep both launchers running while playing.
+5. For a disconnect, close the guest game and stop both helpers. Leave the
+   host game open. Wait up to 30 seconds for the previous seat to expire.
+   Repeat from step 2 using the same seat in the current lobby. If the
+   host resumed a save, copy the new invitation.
+
+If accepting launches retail Gazillionaire, close it normally and verify
+the guest helper was waiting under the correct account before retrying.
+Steam delivers [in-game invitation callbacks](https://partner.steamgames.com/doc/api/ISteamMatchmaking#InviteUserToLobby)
+to a running application. Cold launch into this private launcher is
+unsupported. Record the OS, direction and last successful step. Stop on
+a license or initialization error. Do not share local files or credentials.
+
+## Optional Linux connectivity diagnostics
 
 1. Follow the [local installer](alpha-qa.md) on each computer. Each tester
    also needs CMake, a C++17 compiler, their own authorized Steamworks
@@ -24,7 +60,7 @@ test. Leave the original game closed. Start with the short connectivity check. N
    the host's ID and lobby number separately. Log each route and failure
    independently. Do not open a public lobby. Reverse roles and repeat.
 
-## Try a full Linux game
+## Legacy Linux bridge with manual invitations
 
 * On both computers open **Play**. The host creates a two-human AIR lobby
   and privately shares **only** the guest seat invitation. Treat it as a

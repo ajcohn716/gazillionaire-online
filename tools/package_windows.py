@@ -1,4 +1,5 @@
 """Build a single Windows wizard with a reviewed source-only payload."""
+import argparse
 from hashlib import sha256
 from pathlib import Path
 import re
@@ -35,11 +36,35 @@ if __name__ == '__main__':
     out.mkdir(exist_ok=True, parents=True)
     bundle = ROOT / 'build/wizard.zip'
     payload(bundle)
-    exe = out / (NAME + '-setup.exe')
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--steam', type=Path, help='Authorized local SDK root for private tests')
+    parser.add_argument('--private-runtime', action='store_true', help='Include the authorized Valve runtime for private testing only')
+    parser.add_argument('--compiler', type=Path, help='Path to Windows x64 C++ cross-compiler')
+    args = parser.parse_args()
+    extras = []
+    if args.steam:
+        if not args.compiler or not args.private_runtime:
+            parser.error('Specify --compiler and confirm private runtime rights with --private-runtime')
+        runtime = args.steam / 'redistributable_bin/win64/steam_api64.dll'
+        if sha256(runtime.read_bytes()).hexdigest() != 'e6d9bafb9a41e42fba7b21553db49f8719027af3f0deb23ff86cfc44d60e776d':
+            parser.error('Expected Steamworks 1.65 x64 runtime')
+        compiler = args.compiler.absolute()
+        license_path = compiler.parent.parent / 'LICENSE.TXT'
+        windres = compiler.with_name('x86_64-w64-mingw32-windres')
+        directory = ROOT / 'build/steam-win'
+        subprocess.run(['cmake', '-S', ROOT / 'probes/steam', '-B', directory,
+                        '-DSDK=' + str(args.steam.resolve()), '-DCMAKE_SYSTEM_NAME=Windows',
+                        '-DCMAKE_CXX_COMPILER=' + str(compiler), '-DCMAKE_RC_COMPILER=' + str(windres),
+                        '-DCMAKE_BUILD_TYPE=Release'], check=True)
+        subprocess.run(['cmake', '--build', directory], check=True)
+        extras = ['-define:STEAM_TEST', '-resource:' + str(directory/'gaz_probe.exe') + ',probe',
+                  '-resource:' + str(runtime) + ',steam64',
+                  '-resource:' + str(license_path) + ',llvmLicense', ROOT/'tools/SteamSetup.cs']
+    exe = out / (NAME + ('-steam.1' if args.steam else '') + '-setup.exe')
     subprocess.run(['mcs', '-target:winexe', '-platform:x64', '-optimize+',
                     '-r:System.Windows.Forms', '-r:System.Drawing', '-r:System.IO.Compression',
                     '-r:System.IO.Compression.FileSystem', '-resource:' + str(bundle) + ',kit',
-                    '-out:' + str(exe), ROOT / 'tools/WindowsSetup.cs'], check=True)
+                    '-out:' + str(exe), ROOT / 'tools/WindowsSetup.cs', *extras], check=True)
     digest = sha256(exe.read_bytes()).hexdigest()
     exe.with_suffix('.exe.sha256').write_text(f'{digest}  {exe.name}\n')
     print(digest, exe)

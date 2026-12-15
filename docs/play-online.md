@@ -1,5 +1,8 @@
 # Playing over TCP
 
+For a [private Steam invitation](steam-test.md#private-steam-invitation)
+use the Steam test launcher. The following tunnel steps apply only to TCP.
+
 Open **Play Online** and choose **Play** after the
 [first-time setup](alpha-qa.md). No Steam helper is needed.
 

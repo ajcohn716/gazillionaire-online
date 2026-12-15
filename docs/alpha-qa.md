@@ -6,6 +6,10 @@ Keep the source kit and all test data private.
 
 ## Start here on Windows
 
+For a [private Steam invitation](steam-test.md#private-steam-invitation),
+use the **steam.1** installer and its Steam controls after installation.
+The original alpha uses the TCP steps below.
+
 1. Use 64-bit Windows 10 or 11 with .NET Framework 4.8, your own installed
    Steam copy and 4 GB of free space on your profile drive. Close the game.
    Keep the setup EXE in a private folder. It doubles as your launcher.
@@ -28,8 +32,7 @@ Keep the source kit and all test data private.
    enter user@host and the invitation's first number in the wizard. Choose
    **Connect tunnel**. Keep the wizard open. Paste the full invitation only
    into the game's join field. An existing [private tunnel](play-online.md)
-   also works. Keep public firewall access disabled. Steam invitations are
-   experimental and the Linux game bridge is separate.
+   also works. Keep public firewall access disabled. Steam invitations use the separate experimental build.
 
 For help, use **Save setup report**. This records the version, OS reported
 by the runtime, setup stage and error type. Keep setup.log and local files
@@ -59,9 +62,9 @@ AIR application storage is separate.
    players. Choose **Create lobby**. For a rehearsal on one computer open
    **Second window** from the launcher. For separate machines use the
    [private TCP instructions](play-online.md) or the [Steam trial](steam-test.md).
-5. The host selects Seat 2 and presses **Copy**. Paste the entire private
-   code into the guest window and choose **Join game**. For a Steam guest
-   use the helper's replacement code. Each player selects **Ready**.
+5. For TCP the host selects Seat 2 and presses **Copy**. Paste the entire
+   private code into the guest window and choose **Join game**. Steam guests
+   use the [automatic invite path](steam-test.md#private-steam-invitation). Each player selects **Ready**.
    The host selects **Start game**. Keep the hosting window open.
    Each player gets controls on their turn. Scroll the reports and buttons
    to see available actions. Press **Save and exit** on the host to pause.

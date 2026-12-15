@@ -1,5 +1,5 @@
 package {
-    // The Linux sidecar owns lobby and peer authentication. Only connect to
+    // The local sidecar owns lobby and peer authentication. Only connect to
     // a port reported by our locally launched child, never a remote address.
     public final class SteamTransport implements GameTransport {
         private var ipc:TcpTransport;

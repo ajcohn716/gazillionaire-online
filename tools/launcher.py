@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import queue
 import re
+import secrets
 import shutil
 import subprocess
 import threading
@@ -136,6 +137,12 @@ class Launcher:
         ttk.Label(box,text='Optional Steam test   •   Two licensed owners on separate networks').pack(anchor='w')
         buttons([('Set up Steam helper',self.sdk),('Status',lambda:self.steam('status')),
                  ('Copy join code',self.copy)])
+        self.friends = ttk.Combobox(box, state="readonly", width=58)
+        self.friends.pack(anchor="w")
+        buttons([("Load Steam friends",self.load_friends),
+                 ("Invite selected friend",lambda:self.direct(True)),
+                 ("Wait for selected friend",lambda:self.direct(False))])
+        self.nonce = ""
         self.game = tk.BooleanVar()
         ttk.Checkbutton(box,text='Carry game traffic (off for the short connectivity check)',
                         variable=self.game).pack(anchor='w')
@@ -158,7 +165,16 @@ class Launcher:
             if msg is None:
                 self.running = False
                 self.proc = None
+                self.nonce = ""
                 self.suffix = self.code = ''
+            elif isinstance(msg, list):
+                self.friends["values"] = msg
+                if msg: self.friends.current(0)
+                else: self.friends.set("")
+                self.note("Choose your Steam friend." if msg else "No Steam friends available.")
+            elif self.nonce and re.fullmatch(r"ipc=[1-9][0-9]{3,4}",msg):
+                self.play(steam=(msg[4:], self.nonce))
+                self.nonce = ""
             elif msg.startswith('ipc=') and self.suffix:
                 self.code = msg[4:]+' '+self.suffix
                 self.note('Steam connected. Choose Copy join code and paste it into Join game.')
@@ -198,14 +214,15 @@ class Launcher:
             self.note('Preparing the local build. This can take several minutes.')
             self.task(install,game,jar)
 
-    def play(self,second=False):
+    def play(self,second=False,steam=None):
         if not CLIENT.exists():
             self.setup()
             return
         env = dict(os.environ)
         env.pop('GAZ_DATA_DIR',None)
         with (BUILD/'launch.log').open('a') as log:
-            subprocess.Popen([ROOT/'tools/play-online.sh', 'second' if second else 'first'],
+            args = ["steam", *steam] if steam else ["second" if second else "first"]
+            subprocess.Popen([ROOT/'tools/play-online.sh', *args],
                              cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT)
         self.note('Launching AIR. Allow time for Wine setup on first launch.')
 
@@ -243,6 +260,52 @@ class Launcher:
         archive = filedialog.askopenfilename(title='Select steamworks_sdk_165.zip')
         if archive: self.task(build_probe,Path(archive))
 
+    def load_friends(self):
+        if not PROBE.exists():
+            self.note('Choose Set up Steam helper first.')
+            return
+        def load(notify):
+            result = subprocess.run([PROBE, "friends"], cwd=STEAM, capture_output=True,
+                                    timeout=30, text=True, errors="replace")
+            if result.returncode:
+                raise RuntimeError("Start Steam and rebuild the helper using Set up Steam helper.")
+            choices = []
+            for line in result.stdout.splitlines():
+                m = re.fullmatch(r"friend=([0-9]{17}) ((?:[a-f0-9]{2}){0,128})",line)
+                if m:
+                    name = bytes.fromhex(m[2]).decode("utf8","replace")
+                    choices.append(m[1]+"   "+"".join(c for c in name if c.isprintable()))
+            notify(sorted(choices,key=lambda s:s[20:].casefold()))
+        self.task(load)
+
+    def direct(self,host):
+        if self.running: return
+        selected = self.friends.get()
+        if self.friends.current() < 0 or not CLIENT.exists():
+            self.note("Install the client, load Steam friends and select one.")
+            return
+        peer = selected[:17]
+        if host:
+            try:
+                copied = self.root.clipboard_get().strip()
+                port,secret = invitation(copied)
+            except (ValueError,tk.TclError):
+                self.note("Create a lobby and click Copy for the guest seat first.")
+                return
+            if not messagebox.askokcancel("Invite Steam friend", "Invite "+selected+" to the copied seat?"):
+                return
+            try:
+                if self.root.clipboard_get().strip() == copied:
+                    self.root.clipboard_clear()
+            except tk.TclError:
+                pass
+            args = ["seat-host",peer,port]
+        else:
+            self.nonce = secret = secrets.token_hex(24)
+            args = ["seat-invite",peer]
+            self.note("Keep the guest game closed until Steam connects.")
+        self.task(lambda notify:self.probe(args,notify,secret))
+
     def steam(self,mode):
         if self.running: return
         if not PROBE.exists():
@@ -270,10 +333,12 @@ class Launcher:
                 else: self.suffix = suffix
         self.task(self.probe,args)
 
-    def probe(self,args,notify):
-        with subprocess.Popen([PROBE,*args],cwd=STEAM,stdout=subprocess.PIPE,
+    def probe(self,args,notify,secret=""):
+        with subprocess.Popen([PROBE,*args],cwd=STEAM,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT,text=True,errors='replace') as proc:
             self.proc = proc
+            if secret: proc.stdin.write(secret+"\n")
+            proc.stdin.close()
             for line in proc.stdout:
                 notify(line.strip())
             rc = proc.wait()

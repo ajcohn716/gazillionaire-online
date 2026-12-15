@@ -12,9 +12,15 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-class Setup : Form {
+partial class Setup : Form {
     const string Game = "Gazillionaire.swf";
+#if STEAM_TEST
+    const string Version = "0.1.0-alpha.1-steam.1";
+    const int Extra = 126;
+#else
     const string Version = "0.1.0-alpha.1";
+    const int Extra = 0;
+#endif
     static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GazOnline");
     static readonly string Root = Path.Combine(Home, Version);
     static readonly string Client = Path.Combine(Root, "build", "windows");
@@ -125,7 +131,7 @@ class Setup : Form {
     Setup() {
         Text = "Gazillionaire Online  |  Private playtest";
         Font = new Font("Segoe UI", 10);
-        ClientSize = new Size(614, 492);
+        ClientSize = new Size(614, 492 + Extra);
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterScreen;
@@ -149,13 +155,16 @@ class Setup : Form {
         second.Click += delegate { Launch("second.xml"); };
         Place(progress, 24, 224, 566, 9, "");
         Place(status, 24, 244, 566, 54, "");
-        Place(new Label(), 24, 303, 566, 48, "Optional private SSH tunnel  •  Requires a trusted key and login.\nEnter user@host and only the first number of the invitation.");
-        Place(login, 24, 357, 286, 30, "");
-        Place(port, 320, 357, 74, 30, "");
-        Place(connect, 405, 353, 185, 34, "Connect tunnel");
+#if STEAM_TEST
+        AddSteam();
+#endif
+        Place(new Label(), 24, 303 + Extra, 566, 48, "Optional private SSH tunnel  •  Requires a trusted key and login.\nEnter user@host and only the first number of the invitation.");
+        Place(login, 24, 357 + Extra, 286, 30, "");
+        Place(port, 320, 357 + Extra, 74, 30, "");
+        Place(connect, 405, 353 + Extra, 185, 34, "Connect tunnel");
         connect.Click += delegate { ToggleTunnel(); };
         var report = new Button();
-        Place(report, 24, 418, 176, 36, "Save setup report");
+        Place(report, 24, 418 + Extra, 176, 36, "Save setup report");
         report.Click += delegate {
             using (var save = new SaveFileDialog { FileName = "GazOnline-report.txt", Filter = "Text|*.txt" })
                 if (save.ShowDialog() == DialogResult.OK) {
@@ -164,15 +173,20 @@ class Setup : Form {
                 }
         };
         var files = new Button();
-        Place(files, 212, 418, 165, 36, "Open local files");
+        Place(files, 212, 418 + Extra, 165, 36, "Open local files");
         files.Click += delegate {
             try { Directory.CreateDirectory(Home); Process.Start(new ProcessStartInfo(Home) { UseShellExecute = true }); }
             catch (Exception e) { MessageBox.Show(e.Message); }
         };
-        Place(new Label(), 24, 464, 570, 26, "Keep setup.log private. Reopen this program to play again.");
+        Place(new Label(), 24, 464 + Extra, 570, 26, "Keep setup.log private. Reopen this program to play again.");
         FormClosing += delegate(object sender, FormClosingEventArgs e) {
             if (busy) { e.Cancel = true; status.Text = "Setup is running. Please wait for verification."; }
-            else StopTunnel();
+            else {
+                StopTunnel();
+#if STEAM_TEST
+                StopSteam();
+#endif
+            }
         };
         RefreshState();
         status.Text = play.Enabled ? "Verified client installed. Choose Play." :
@@ -186,6 +200,9 @@ class Setup : Form {
         connect.Enabled = play.Enabled = second.Enabled = !busy && ready;
         progress.Style = busy ? ProgressBarStyle.Marquee : ProgressBarStyle.Blocks;
         progress.Value = ready ? 100 : 0;
+#if STEAM_TEST
+        SteamState();
+#endif
     }
 
     void Report(string text) {
@@ -264,7 +281,11 @@ class Setup : Form {
 
     internal static bool Valid(string user, string number) {
         return Regex.IsMatch(user, @"\A[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,63}@[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}\z")
-            && Regex.IsMatch(number, @"\A[1-9][0-9]{3,4}\z") && int.Parse(number) >= 1024 && int.Parse(number) <= 65535;
+            && ValidPort(number);
+    }
+
+    internal static bool ValidPort(string number) {
+        return Regex.IsMatch(number, @"\A[1-9][0-9]{3,4}\z") && int.Parse(number) >= 1024 && int.Parse(number) <= 65535;
     }
 
     void StopTunnel() {

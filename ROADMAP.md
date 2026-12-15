@@ -193,3 +193,21 @@ virtual display. Both Linux and Windows helper runs matched 3,237 actions
 to week 91 with restart at 79. Windows carried 61 request/reply pairs
 before restart and 2,325 after. One Steam account, local route only.
 The two-owner callback, remote transport and relay use remain unverified.
+
+## Private Steam invitation wizard · 2026-12-15
+
+The separate unsigned steam.1 installer embeds the tested Windows helper
+and the authorized, hash-pinned 1.65 win64 redistributable for this private
+test. The SDK, development context, generated game and purchased data are
+excluded. Verified the package checksum, embedded payload and runtime,
+negative runtime and friend parsing tests, Mono UI startup, Linux launcher
+friend selection and Windows friend enumeration under Proton. The Windows
+tools rebuilt the embedded client under Wine. The normal guest auto-joined
+a local fixture and polled. The ordinary TCP lobby still accepted and
+readied a guest. No invitations were sent.
+
+Before broader use, verify installation on native Windows, actual invitation
+acceptance between two owners on separate networks, automatic guest launch,
+gameplay, reconnect, role reversal and the observed route. Both launchers
+must be running for invitations. One guest per Steam session. Cold launch
+and publisher depot integration remain out of scope for this private build.

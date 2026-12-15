@@ -104,8 +104,7 @@ and `bridge-join HOST_ID LOBBY_ID`. They have not been tested.
 The helper accepts only the expected lobby member, and carries no Steam
 identity in the game protocol. Production needs an authenticated binding
 between that identity and the assigned slot. Test time limits apply.
-There is no Windows bridge, in-game lobby integration, invite launch handler
-or evidence of a relayed remote payload yet.
+The original experiment did not cover Windows or relayed remote traffic.
 
 ## Match and guided remote check
 
@@ -120,8 +119,7 @@ dependency.
 The [two-owner guide](steam-test.md) and a platform launcher are copied
 beside the probe during build. A developer must supply each machine with
 an authorized local test setup. Use SDK 1.65 and an x64 build. The Linux
-guide status path passed. Windows, Proton and invitation callbacks remain
-untested. The invite mode listens for GameLobbyJoinRequested_t from the
+guide status path passed. The original guide test did not cover invitations. The invite mode listens for GameLobbyJoinRequested_t from the
 expected friend and verifies the joined lobby's owner and probe tag.
 Route logging checks connected-state flags and the relay POP again on
 message delivery. No Steam invitations were sent during local testing.
@@ -142,3 +140,38 @@ The normal AIR lobby passed under the standalone Steam-installed Proton
 10 runtime on Arch. That run had no Steam overlay or publisher launch
 integration. Linux self-traffic, a readiness code and an initialized
 client cannot establish cross-network or SDR compatibility.
+
+## Private Windows and Linux invitation path
+
+The **steam.1** launcher enumerates immediate friends locally. Both sides
+select the expected Steam identity. The host supplies its selected seat
+through stdin, creates a private two-member lobby and requests a direct
+invitation. The guest accepts in Steam with the helper already waiting.
+Check the invitation sender, lobby owner, mode tag, lobby membership and
+authenticated P2P identity. A one-use local nonce lets the new guest AIR
+window join automatically. The host substitutes the copied seat's original
+session and key only on loopback. The guest cannot select another seat.
+Existing AIR validation and serial simulation still apply.
+
+Build from the repository on Linux using an authorized Valve 1.65 SDK,
+Mono mcs, CMake and LLVM-MinGW. Use the runtime flag only with permission
+to include the win64 redistributable for this private playtest.
+
+```sh
+python3 tools/package_windows.py --steam build/valve/sdk --private-runtime \
+  --compiler build/llvm-mingw/bin/x86_64-w64-mingw32-clang++
+tests/steam-setup.sh build/releases/*steam.1-setup.exe
+```
+
+The wizard embeds the x64 helper, pinned Valve runtime, LLVM license and
+project source payload. The user enables the local Gazillionaire 1169100
+test context on first Steam use. Neither the SDK archive nor a development
+AppID file is shipped. Keep this package private. The default installer
+still builds without Steamworks.
+
+For a developer self-test use `GAZ_STEAM_TEST=1 GAZ_SEAT_TEST=1 tests/match.sh network`.
+To test the Windows helper set GAZ_SEAT_PROTON to a standalone Proton 10
+executable and prepare the same authorized local context in build/steam-win.
+The test uses an isolated Proton prefix and disposable AIR players. A local
+route is expected. A real two-owner cross-network invitation, native Windows
+and remote relay transport need separate testing.

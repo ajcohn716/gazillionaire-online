@@ -1,3 +1,4 @@
+import flash.desktop.NativeApplication;
 import flash.display.Loader;
 import flash.filesystem.*;
 import flash.display.StageDisplayState;
@@ -80,6 +81,16 @@ private function clearPanel(title:String):void {
     show(choices,true);
     show(report,true);
 }
+private var initialLaunch:Boolean = true;
+private function steamLaunch(e:InvokeEvent):void {
+    NativeApplication.nativeApplication.removeEventListener(InvokeEvent.INVOKE, steamLaunch);
+    var args:Array = e.arguments;
+    if (!setup.visible || match || link || args.length != 3 || args[0] !== "steam" ||
+        !/^[1-9][0-9]{3,4}$/.test(args[1]) || int(args[1]) < 1024 || int(args[1]) > 65535 ||
+        !/^[a-f0-9]{48}$/.test(args[2])) return;
+    auth = [args[1], "steam", args[2]];
+    connectSeat();
+}
 private function openMenu():void {
     clearTimeout(timerId);
     if (link) link.close();
@@ -101,6 +112,10 @@ private function openMenu():void {
     show(report,false);
     show(choices,false);
     show(setup,true);
+    if (initialLaunch) {
+        initialLaunch = false;
+        NativeApplication.nativeApplication.addEventListener(InvokeEvent.INVOKE, steamLaunch);
+    }
 }
 private function hostGame(restore:Boolean=false):void {
     journal = restore ? savedGames.selectedItem.path :
@@ -167,7 +182,10 @@ private function connectSeat():void {
     lastLobby = message.text = scoreline.text = "";
     show(home,false);
     show(leave,true);
-    link = new TcpTransport("127.0.0.1",int(auth[0]));
+    if (auth[1] == "steam") {
+        link = new SteamTransport(int(auth[0]));
+        reconnectReason = "Close this guest window and accept a new Steam invitation from the launcher.";
+    } else link = new TcpTransport("127.0.0.1",int(auth[0]));
     link.open(function():void { request("hello "+auth[2]); },receiveFrame,disconnected);
 }
 private function disconnected():void {
@@ -180,7 +198,7 @@ private function disconnected():void {
     report.text = match ? (match.failed ? "Host stopped. Check free space and resume the last saved match." :
         "Hosting continues. Reconnect to reclaim your seat or save and exit.") : reconnectReason;
     choices.enabled = true;
-    if (!match || !match.failed) button("Reconnect",connectSeat);
+    if (auth && auth[1] != "steam" && (!match || !match.failed)) button("Reconnect",connectSeat);
     if (!match) button("Back to menu",openMenu);
     show(leave,false);
 }

@@ -2,6 +2,10 @@
 import flash.desktop.NativeApplication;
 import flash.filesystem.*;
 private var isHost:Boolean;
+private var fixtureSeed:uint;
+private var currentView:Array;
+private var currentActions:Array;
+private var policy:Strategy = new Strategy();
 private var step:int;
 private var inviteFile:File;
 private var tickId:uint;
@@ -9,7 +13,8 @@ private function beginSmoke():void {
     var dir:File = new File(File.applicationDirectory.nativePath);
     inviteFile = dir.parent.resolvePath("invite");
     isHost = dir.name == "host";
-    tickId = setInterval(tick,150);
+    if (dir.parent.resolvePath("full").exists) fixtureSeed = 1234;
+    tickId = setInterval(tick,fixtureSeed ? 18 : 150);
     if (isHost) setTimeout(hostGame,800);
 }
 private function clickLabel(label:String):Boolean {
@@ -53,6 +58,22 @@ private function tick():void {
     }
     if (isHost && step == 4 && clickLabel("Start game")) { step++; return; }
     if (step < 5) return;
+    if (fixtureSeed) {
+        if (heading.text == "Game over") {
+            clearInterval(tickId);
+            if (revision != 3237 || currentView[2] != "91" || currentView[3] != "12")
+                throw new Error("unexpected result "+currentView);
+            trace("UI PASS",isHost,revision,heading.text);
+            setTimeout(function():void { NativeApplication.nativeApplication.exit(0); },2200);
+        } else if (revision >= 0 && choices.numChildren && currentActions) {
+            var command:Array = policy.choose(currentView).split(" ");
+            var index:int = Strategy.buttonIndex(currentActions,command);
+            currentActions = null;
+            if (command[0] == "amount") amount.text = command[1];
+            choices.getChildAt(index).dispatchEvent(new MouseEvent(MouseEvent.CLICK));
+        }
+        return;
+    }
     if (revision >= 10 && (heading.text == "Waiting for your turn" || choices.numChildren)) {
         clearInterval(tickId);
         trace("UI PASS",isHost,revision,heading.text);

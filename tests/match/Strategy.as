@@ -72,6 +72,18 @@ package {
                 default: return "next 0";
             }
         }
+        public static function buttonIndex(actions:Array,command:Array):int {
+            var names:Object = {market:"Marketplace", crew:"Crew", fuel:"Fuel",
+                zinn:"Zinn", passengers:"Passengers", back:"Continue", collect:"Pick up",
+                pay:"Pay", repay:"Repay max", buy:"Buy", quick:"Quick switch"};
+            for (var i:int=0;i<actions.length;++i) {
+                var entry:Array=actions[i];
+                if (entry[1] == "control" && entry[0] === names[command[0]]) return i;
+                if (entry[1] == command[0] && (command[0] == "amount" || entry[2] == int(command[1])))
+                    return i;
+            }
+            throw new Error("missing "+command+" "+JSON.stringify(actions));
+        }
         private function once(action:String):String {
             if (used[action]) return "back 0";
             used[action] = true;

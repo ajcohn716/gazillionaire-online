@@ -8,8 +8,13 @@ src=multiplayer/ui/GazOnline.mxml
 if [[ ${1:-} == smoke ]]; then
     out=$ROOT/build/client-test
     mkdir -p "$out/src"
-    cp multiplayer/ui/Client.as tests/match/Smoke.as "$out/src/"
+    cp multiplayer/ui/Client.as tests/match/{Smoke,Strategy}.as "$out/src/"
     src="$out/src/GazOnline.mxml"
+    # Only the disposable smoke build receives the scripted seat and seed hook.
+    sed -i -e 's/TurnAuthority(app,0,/TurnAuthority(app,fixtureSeed,/' \
+        -e '/revision = int(f\[2\]);/a\            currentView = f.slice(2);' \
+        -e '/clearPanel(page\[0\]);/a\            currentActions = page[2];' \
+        -e 's/setTimeout(poll,700)/setTimeout(poll,fixtureSeed ? 75 : 700)/' "$out/src/Client.as"
     sed -e 's/openMenu()/openMenu(); beginSmoke()/' -e '/Script source=/a\    <mx:Script source="Smoke.as"/>' multiplayer/ui/GazOnline.mxml > "$src"
 fi
 sdk=$ROOT/sdk

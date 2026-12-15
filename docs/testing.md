@@ -83,3 +83,13 @@ Run `tests/match.sh views` to resolve the full fixture against the server's
 presented controls, including generic Flex button operations. This local
 test checks that the inactive seat gets no screen and travel choices have
 text. It does not click through a whole match in separate windows.
+
+Run `tests/client.sh full` for the full seed-1234 match in two Flex windows.
+This compiles a separate test client with scripted button dispatch, a faster
+waiting poll and the deterministic seed. Each seat uses only its received
+view and the list of controls presented to it. The driver fills numeric inputs
+and dispatches click events. Both seats must reach Game over at revision 3237,
+week 91 with winner 12. The transition checker compares every revision, week,
+seat, phase before and after, AI count, RNG count and first winner against the
+TCP fixture. Button IDs differ from direct intents and are excluded. This
+check does not compare each saved byte or test manual mouse positioning.

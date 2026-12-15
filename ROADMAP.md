@@ -20,7 +20,9 @@
   [Coverage](docs/action-coverage.md) lists missing operations and tests.
 * **4 — [Flex UI](docs/play-online.md) in progress.** Two windows exercised
   a private lobby, reconnect, readiness, ship selection and turn handoff.
-  All 3,237 steps resolved against offered actions in a separate local run.
+  Both windows went on to Game over at week 91. The 3,237 scripted
+  button events matched the TCP transition trace. A separate local view
+  run passed after planet selection and amount presets were added.
   Human full-match and native Windows tests remain open.
 * **5 — Recovery in progress.** Market checkpoints and deterministic
   full-match replay passed orderly restart. Listen UI sessions are in memory.

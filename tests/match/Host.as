@@ -55,15 +55,8 @@ package {
         }
         // Resolve the scripted intent against the actual list presented to a human.
         private function resolve(actions:Array, command:Array):Array {
-            var names:Object = {market:"Marketplace", crew:"Crew", fuel:"Fuel",
-                zinn:"Zinn", passengers:"Passengers", back:"Continue", collect:"Pick up",
-                pay:"Pay", repay:"Repay max", buy:"Buy", quick:"Quick switch"};
-            for each (var entry:Array in actions) {
-                if (entry[1] == "control" && entry[0] === names[command[0]]) return entry.slice(1);
-                if (entry[1] == command[0] && (command[0] == "amount" || entry[2] == int(command[1])))
-                    return command;
-            }
-            throw new Error("missing "+core.phase+" "+command+" "+JSON.stringify(actions));
+            var entry:Array = actions[Strategy.buttonIndex(actions,command)];
+            return entry[1] == "control" ? entry.slice(1) : command;
         }
         private function step():void {
             for (var i:int=0; i<8 && !core.finished; ++i) {

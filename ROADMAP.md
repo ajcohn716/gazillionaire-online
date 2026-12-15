@@ -247,3 +247,14 @@ and runtime, and unchanged steam.2 game payload. No invitations were sent.
 Native Windows and actual two-account acceptance over separate networks
 remain open. A closed launcher cannot receive callbacks for this private
 build. The Linux guest flow still requires manual waiting.
+
+## Windows release automation · 2026-12-15
+
+Rebuilt the steam.3 installer locally with the same SHA-256. Both CI paths
+passed from a clean source copy without the SDK or game. Coverage includes
+nine Python tests, source packaging, wizard and runtime checks, loopback,
+a comparison of the embedded kit with the checkout and simulated invitations
+under Xvfb. A simulated GitHub API rejected a public destination, a different
+commit and altered installer bytes. Hosted Actions, actual draft publication
+and a tester download remain unverified pending a private destination.
+Native Windows and remote two-account play remain open.

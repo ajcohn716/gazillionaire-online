@@ -28,6 +28,6 @@ sleep .25
 PROBE
 mcs -main:InviteLauncherTest -define:STEAM_TEST -r:System.Windows.Forms -r:System.Drawing \
     -r:System.IO.Compression -r:System.IO.Compression.FileSystem -out:"$work/Listener.exe" \
-    -resource:"$work/probe",probe -resource:build/steam-win/steam_api64.dll,steam64 \
+    -resource:"$work/probe",probe -resource:"${STEAM_TEST_DLL:-build/steam-win/steam_api64.dll}",steam64 \
     -resource:LICENSE,llvmLicense tools/WindowsSetup.cs tools/SteamSetup.cs tests/InviteLauncherTest.cs
 xvfb-run -a -s '-screen 0 1024x768x24 -nolisten tcp' mono "$work/Listener.exe"

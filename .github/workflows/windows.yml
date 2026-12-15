@@ -1,0 +1,60 @@
+name: Windows playtest
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Draft release ID from tools/release-windows.sh
+        required: true
+        type: string
+      digest:
+        description: Local installer SHA-256
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y mono-devel mono-utils libgdiplus xvfb xauth
+      - run: tests/ci.sh
+
+  publish:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y mono-devel mono-utils libgdiplus xvfb xauth
+      - name: Download and verify private draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT: ${{ inputs.draft }}
+          DIGEST: ${{ inputs.digest }}
+        run: tools/check-draft.sh download
+      - run: tests/ci.sh build/draft/*-setup.exe
+
+      - name: Recheck uploaded files and publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT: ${{ inputs.draft }}
+          DIGEST: ${{ inputs.digest }}
+        run: tools/check-draft.sh publish

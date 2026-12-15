@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import re
+import secrets
 import hashlib
 import socket
 import struct
@@ -63,16 +64,43 @@ def run(host, peers, stage):
         if STEAM:
             probe = ROOT/'build/steam/gaz_probe'
             private = host/'sidecar.log'
+            auto = os.getenv('GAZ_SEAT_TEST') == '1'
+            port, suffix = invites[1].split(' ', 1)
+            nonce = secrets.token_hex(24)
+            proton = os.getenv('GAZ_SEAT_PROTON')
+            args = [probe, 'seat-self' if auto else 'bridge-self', port]
+            env = os.environ.copy()
+            if proton:
+                assert auto and port.isdigit()
+                probe = ROOT/'build/steam-win/gaz_probe.exe'
+                env.pop("WINEPREFIX",None)
+                compat = ROOT/'build/proton-steam-helper'
+                compat.mkdir(exist_ok=True)
+                env.update(STEAM_COMPAT_DATA_PATH=str(compat),
+                           STEAM_COMPAT_CLIENT_INSTALL_PATH=str(Path.home()/'.local/share/Steam'))
+                # Proton owns stdin and stdout. The temporary host already holds
+                # these disposable credentials. Keep them inside that directory.
+                target = os.path.relpath(host,probe.parent).replace('/',chr(92))
+                if not re.fullmatch(r'[A-Za-z0-9_.\\-]+', target):
+                    raise ValueError('Unexpected test folder')
+                (host/'input').write_text(suffix+'\r\n'+nonce+'\r\n')
+                args = [proton,'run','cmd.exe','/c',
+                        f'gaz_probe.exe seat-self {port} < {target}\\input > {target}\\sidecar.log 2>&1']
             with private.open('w') as log:
-                bridge = subprocess.Popen([probe, 'bridge-self', invites[1].split()[0]],
-                                          cwd=probe.parent,stdout=log,stderr=subprocess.STDOUT)
-            for _ in range(250):
+                bridge = subprocess.Popen(args, stdin=subprocess.PIPE, text=True, env=env,
+                                          cwd=probe.parent,stdout=subprocess.DEVNULL if proton else log,
+                                          stderr=subprocess.STDOUT)
+            if auto and not proton:
+                bridge.stdin.write(suffix + '\n' + nonce + '\n')
+            bridge.stdin.close()
+            for _ in range(900 if proton else 250):
                 found = re.search(r'(?m)^ipc=(\d+)$',private.read_text())
                 if found:
-                    access[1] = found[1] + ' ' + access[1].split(' ',1)[1] + ' steam'
+                    alias = 'steam ' + nonce + ' 1' if auto else access[1].split(' ',1)[1]
+                    access[1] = found[1] + ' ' + alias + ' steam'
                     break
                 if bridge.poll() is not None:
-                    raise RuntimeError("Steam bridge initialization failed")
+                    raise RuntimeError(f"Steam bridge initialization failed ({bridge.returncode}, {private.stat().st_size} bytes logged)")
                 time.sleep(.05)
             else:
                 raise TimeoutError("Steam connection")

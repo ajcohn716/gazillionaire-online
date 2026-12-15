@@ -174,3 +174,22 @@ toolchain, including one run from the wizard's extracted payload.
 Still need native Windows end-to-end setup, Steam library detection,
 launcher persistence, Windows OpenSSH forwarding, firewall and DPI checks,
 and a two-owner remote match. No public release.
+
+## Steam seat transport · 2026-12-15
+
+Ported the game bridge to Winsock. The new private invite path binds one
+selected Steam friend to a copied guest seat. The reusable session and
+seat key stay with the host. Both localhost connections use bounded frames.
+The guest auto-launches with a one-use local nonce. The original AIR
+authority still validates every move.
+
+Linux and Windows (Wine) loopback tests passed fragmented input, credential
+substitution, replies, ready, duplicate hello and oversize rejection.
+The initial Windows helper failed during Steam ID lookup under Proton.
+Switching Steam ID returns to the SDK flat API fixed it. With the existing
+licensed app context, Proton 10 ran the Windows x64 helper through a self
+lobby, reliable exchange and the scripted two-client game on a muted
+virtual display. Both Linux and Windows helper runs matched 3,237 actions
+to week 91 with restart at 79. Windows carried 61 request/reply pairs
+before restart and 2,325 after. One Steam account, local route only.
+The two-owner callback, remote transport and relay use remain unverified.

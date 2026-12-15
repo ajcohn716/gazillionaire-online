@@ -35,20 +35,23 @@ COLLECT="$WORK/collect"
 cleanup() { [[ -n "${COLLECTOR_PID:-}" ]] && kill "$COLLECTOR_PID" 2>/dev/null || true; rm -f "$ROOT/build/probe-target.txt"; rm -rf "$WORK"; }
 trap cleanup EXIT
 
-echo "==> building probe driver"
-FLEX_HOME="$SDK" AIR_HOME="$SDK" "$SDK/bin/amxmlc" \
-    -target-player=32.0 -swf-version=43 \
-    -output "$ROOT/build/probe.swf" "$ROOT/tools/difftest/Probe.as" >/dev/null
-
 echo "==> starting collector"
 : > "$COLLECT"
-python3 "$ROOT/tools/difftest/collector.py" "$COLLECT" &
+python3 "$ROOT/tools/difftest/collector.py" "$COLLECT" "$WORK/port" &
 COLLECTOR_PID=$!
-sleep 1
-if ! kill -0 "$COLLECTOR_PID" 2>/dev/null; then
-  echo "error: collector could not start (port 8765 already in use?)" >&2
+for _ in {1..100}; do
+  [[ -s "$WORK/port" ]] && break
+  sleep 0.05
+done
+if [[ ! -s "$WORK/port" ]] || ! kill -0 "$COLLECTOR_PID" 2>/dev/null; then
+  echo "error: collector could not start" >&2
   exit 1
 fi
+
+echo "==> building probe driver"
+FLEX_HOME="$SDK" AIR_HOME="$SDK" "$SDK/bin/amxmlc" \
+    -define=CONFIG::reportPort,"$(cat "$WORK/port")" -target-player=32.0 -swf-version=43 \
+    -output "$ROOT/build/probe.swf" "$ROOT/tools/difftest/Probe.as" >/dev/null
 
 DESC="$(winepath -w "$ROOT/tools/difftest/probe-app.xml")"
 APPROOT="$(winepath -w "$ROOT")"

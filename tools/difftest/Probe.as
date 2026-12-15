@@ -297,7 +297,7 @@ package {
                 so.data.out = text; so.flush();
             } catch (e:Error) { }
             try {
-                var r:URLRequest = new URLRequest("http://127.0.0.1:8765/report");
+                var r:URLRequest = new URLRequest("http://127.0.0.1:" + CONFIG::reportPort + "/report");
                 r.method = URLRequestMethod.POST;
                 r.data = text;
                 var sender:URLLoader = new URLLoader();

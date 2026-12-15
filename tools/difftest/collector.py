@@ -9,7 +9,7 @@ import socketserver
 import sys
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/gaz-runtime-reports.txt"
-PORT = 8765
+PORT = 0 if len(sys.argv) > 2 else 8765
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -36,6 +36,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
 def main() -> int:
     socketserver.TCPServer.allow_reuse_address = True
     with socketserver.TCPServer(("127.0.0.1", PORT), Handler) as srv:
+        if PORT == 0:
+            with open(sys.argv[2], "w") as port_file:
+                print(srv.server_address[1], file=port_file)
         srv.serve_forever()
     return 0
 

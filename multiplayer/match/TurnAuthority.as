@@ -34,7 +34,7 @@ package {
         public function get game():Object { return a.g; }
         public function get owner():int { return finished ? -1 : game.player; }
         public function get round():int { return finished ? finalRound : game.turn; }
-        public function get ai():int { return a.matchAI(); }
+        public function get ai():int { return "matchAI" in a ? a.matchAI() : 0; }
 
         // ViewStack show handlers can synchronously select another screen.
         // Take the game's skip-animation path before exposing a new revision.
@@ -103,7 +103,8 @@ package {
             if (id <= last[slot]) return "duplicate";
             if (expected != revision) return "stale";
             if (arg < 0 || (arg != 0 && action != "ship" && action != "travel" &&
-                action != "trade" && action != "amount")) return "invalid";
+                action != "trade" && action != "amount" && action != "control" &&
+                action != "select" && action != "store" && action != "target")) return "invalid";
             busy = true;
             try {
                 var before:String = phase;
@@ -121,6 +122,7 @@ package {
         private function dispatch(screen:String, action:String, n:int):Boolean {
             var next:Boolean = action == "next";
             var p:Object = game.p[owner];
+            if (action == "control") return ControlCatalog.apply(a,screen,n);
             switch (screen) {
                 case "Planets":
                     if (action == "randomize") a.frm_Planets_randomize();
@@ -193,9 +195,17 @@ package {
                     else if (action == "back") a.frm_ZinnLoan_exit();
                     else return false;
                     break;
+                case "Warehouse":
+                    if (action != "store" || n >= 18 || a.frame_globals[75+n] < 0) return false;
+                    a.frm_Warehouse_take_store(n); break;
+                case "Supply":
+                    if (action != "target" || n > 6) return false;
+                    a.frm_Supply_select(n); break;
                 case "Market":
                     if (action == "back") a.__frm_Market_button_continue_click(null);
                     else if (action == "quick") a.frm_Market_quick();
+                    else if (action == "select" && !p.quickBuy && n < 18 && a.frame_globals[111+n] >= 0)
+                        a.frm_Market_buy_sell(n);
                     else if (action == "trade" && n < 18 && p.quickBuy) {
                         var row:int = a.frame_globals.indexOf(n,111) - 111;
                         if (row < 0 || row >= 18) return false;

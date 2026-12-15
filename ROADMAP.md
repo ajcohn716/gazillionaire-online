@@ -52,3 +52,9 @@ additional seeds remain separate checks.
 The mixed single-account test also passed the full local trace. The Steam
 helper forwarded 62 pairs before restart and 2,323 afterward. A guided
 launcher and route diagnostics are available for the pending two-owner test.
+
+The [binding inventory](docs/action-coverage.md) accounts for all 519 clicks.
+283 have a mapped operation, including equivalents. A 45-command fixture
+matched the purchased and mod SWFs for finance, non-quick trading, warehouse
+transfers, supply target and ticket price. Remaining branches are listed in
+the inventory. Original file and account operations stay local.

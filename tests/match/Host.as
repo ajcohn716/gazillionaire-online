@@ -31,8 +31,13 @@ package {
             var fg:Class = movie.contentLoaderInfo.applicationDomain.getDefinition("mx.core.FlexGlobals") as Class;
             var app:Object = fg.topLevelApplication;
             if (!app || !app.currentStrings || !app.initialized) { setTimeout(start,100); return; }
-            core = new TurnAuthority(app,1234);
+            core = new TurnAuthority(app, "matchDraws" in app ? 1234 : 0);
             var rootDir:File = new File(File.applicationDirectory.nativePath);
+            if (rootDir.resolvePath("actions").exists) {
+                new Actions(core).run();
+                NativeApplication.nativeApplication.exit(0);
+                return;
+            }
             if (!rootDir.resolvePath("network").exists) { step(); return; }
             var journal:File = rootDir.resolvePath("match.log");
             server = new MatchSession(core,journal,journal.exists ? 0 : 3);

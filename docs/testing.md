@@ -68,3 +68,9 @@ round and winner. The SHA-256 of LF-normalized step lines must equal the
 uninterrupted seed-1234 trace (ed542c56e2f363b83d4257a5a82ba485366caa2f62594aab0a6553f8a13b48fb).
 This compares network and local mod behavior. Original versus rebuilt
 bytecode and runtime fixtures remain separate gates.
+
+Run `tests/compare-actions.sh` for the 45-command original-versus-online
+comparison using the actual purchased SWF in the original leg. Checkpoints
+assert equivalent balance changes and restored quantities. The original
+leg uses its own RNG, so the comparison excludes the test draw counter and
+does not compare whole saves. Then regenerate the [inventory](action-coverage.md).

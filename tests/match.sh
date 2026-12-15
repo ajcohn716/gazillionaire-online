@@ -14,7 +14,11 @@ ln -sfn "$DATA/original/swf" "$OUT/SWF"
 ln -sfn "$DATA/original/resources" "$OUT/resources"
 ln -sfn "$DATA/assets/audio" "$OUT/MP3"
 ln -sfn "$DATA/assets/images" "$OUT/PNG"
-cp build/Online.swf "$OUT/"
+if [[ ${1:-} == original-actions ]]; then
+    cp "$DATA/original/Gazillionaire.swf" "$OUT/Online.swf"
+else
+    cp build/Online.swf "$OUT/"
+fi
 sed 's/gazprobe/gazmatchhost/g;s|build/probe.swf|Host.swf|;s/width>64/width>760/;s/height>64/height>570/' tools/difftest/probe-app.xml > "$OUT/app.xml"
 FLEX_HOME=$SDK AIR_HOME=$SDK "$SDK/bin/amxmlc" -debug=true -target-player=32.0 -swf-version=43 -source-path+="$ROOT/multiplayer" -source-path+="$ROOT/multiplayer/match" -output "$OUT/Host.swf" tests/match/Host.as
 if [[ ${1:-} == network ]]; then
@@ -22,4 +26,5 @@ if [[ ${1:-} == network ]]; then
     exec xvfb-run -a -s "-screen 0 1024x768x24 -nolisten tcp" python3 tests/match/run.py
 fi
 cd "$OUT"
+if [[ ${1:-} == *actions ]]; then touch actions; else unlink actions 2>/dev/null || true; fi
 exec xvfb-run -a -s '-screen 0 1024x768x24 -nolisten tcp' timeout 150 wine "$SDK/bin/adl.exe" -profile extendedDesktop app.xml

@@ -53,11 +53,27 @@ package {
                 }
             },100);
         }
+        // Resolve the scripted intent against the actual list presented to a human.
+        private function resolve(actions:Array, command:Array):Array {
+            var names:Object = {market:"Marketplace", crew:"Crew", fuel:"Fuel",
+                zinn:"Zinn", passengers:"Passengers", back:"Continue", collect:"Pick up",
+                pay:"Pay", repay:"Repay max", buy:"Buy", quick:"Quick switch"};
+            for each (var entry:Array in actions) {
+                if (entry[1] == "control" && entry[0] === names[command[0]]) return entry.slice(1);
+                if (entry[1] == command[0] && (command[0] == "amount" || entry[2] == int(command[1])))
+                    return command;
+            }
+            throw new Error("missing "+core.phase+" "+command+" "+JSON.stringify(actions));
+        }
         private function step():void {
             for (var i:int=0; i<8 && !core.finished; ++i) {
                 var slot:int = core.owner;
                 var view:Array = core.view(slot);
+                var page:Array = JSON.parse(decodeURIComponent(core.presentation(slot))) as Array;
+                if (!page[2].length || core.presentation(1-slot)) throw new Error("bad page "+core.phase);
+                if (core.phase == "Choice" && !page[1].length) throw new Error("missing offer");
                 var command:Array = bots[slot].choose(view).split(" ");
+                if (File.applicationDirectory.resolvePath("views").exists) command = resolve(page[2],command);
                 var reply:String = core.submit(slot,core.revision+1,core.revision,command[0],int(command[1]));
                 if (reply != "ok" || core.revision > 4000) throw new Error(reply+" "+view+" "+command);
             }

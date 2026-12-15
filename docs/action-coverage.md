@@ -6,8 +6,8 @@ checks every compiled click callback against the descriptor list and every
 catalog entry against its getter and click handler. No original code is copied
 into this document. The pinned build has 519 click bindings, 141 rollovers,
 141 rollouts, 55 show, 30 hide, 22 mouse-down, two each of mouse-up, mouse-move
-and key-down, and three change bindings. 283 clicks have a mapped operation
-or equivalent. 236 are unmapped, including duplicate visual targets, help,
+and key-down, and three change bindings. 284 clicks have a mapped operation
+or equivalent. 235 are unmapped, including duplicate visual targets, help,
 file operations and unimplemented paths. These counts measure bindings,
 not unique game rules or verified branches.
 

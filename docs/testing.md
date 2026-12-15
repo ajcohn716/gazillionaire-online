@@ -74,3 +74,12 @@ comparison using the actual purchased SWF in the original leg. Checkpoints
 assert equivalent balance changes and restored quantities. The original
 leg uses its own RNG, so the comparison excludes the test draw counter and
 does not compare whole saves. Then regenerate the [inventory](action-coverage.md).
+
+Run `tests/client.sh` for two muted Flex applications on a virtual display.
+A test-only script creates and joins a lobby, disconnects the ready guest,
+reclaims the slot, readies again and exercises ship selection and the first
+handoff via button events. The normal client build omits the script.
+Run `tests/match.sh views` to resolve the full fixture against the server's
+presented controls, including generic Flex button operations. This local
+test checks that the inactive seat gets no screen and travel choices have
+text. It does not click through a whole match in separate windows.

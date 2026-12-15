@@ -25,6 +25,7 @@ HANDLED = {
     'doYesNo_yes': 'yes', 'doYesNo_no': 'no', 'doNotes': 'next', 'doAmount': 'amount',
 }
 DIRECT = {
+    '__frm_AmountNew_button_x_click':'cancel',
     '__frm_ChooseShip2_no_click':'no', '__frm_Graph_button_continue_click':'next',
     '__frm_MainMenu_leave_planet_click':'depart', '__frm_Market_button_continue_click':'back',
     '__frm_Passengers_button_continue_click':'back', '__frm_Employee_button_continue_click':'back',

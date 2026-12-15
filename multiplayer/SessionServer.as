@@ -9,6 +9,7 @@ package {
         private var peers:Dictionary = new Dictionary();
         private var monitor:Timer = new Timer(1000);
         private var handler:Function;
+        public var onDrop:Function;
         private var protocol:String;
         private var count:int;
         private var keys:Array = [];
@@ -31,6 +32,13 @@ package {
             listener.listen(8);
             monitor.addEventListener(TimerEvent.TIMER, expire);
             monitor.start();
+        }
+
+        public function connected(slot:int):Boolean { return slots[slot] != null; }
+        public function shutdown():void {
+            monitor.stop();
+            listener.close();
+            for (var key:Object in peers) drop(Socket(key));
         }
 
         private function token():String {
@@ -66,7 +74,10 @@ package {
         private function drop(s:Socket):void {
             if (!peers[s]) return;
             var slot:int = peers[s].slot;
-            if (slot >= 0 && slots[slot] === s) slots[slot] = null;
+            if (slot >= 0 && slots[slot] === s) {
+                slots[slot] = null;
+                if (onDrop != null) onDrop(slot);
+            }
             delete peers[s];
             --count;
             if (s.connected) s.close();

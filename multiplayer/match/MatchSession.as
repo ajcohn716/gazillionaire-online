@@ -12,12 +12,20 @@ package {
         private var stopped:Boolean;
         private var checkpointWeek:int;
         public var paused:Boolean;
+        private var lobby:Boolean;
+        private var ready:Array = [false,false];
+        private var snapshot:String;
+        private var snapshotRevision:int = -1;
 
-        public function MatchSession(authority:TurnAuthority, file:File, pauseAt:int = 0) {
+        public function shutdown():void { server.shutdown(); }
+
+        public function MatchSession(authority:TurnAuthority, file:File, pauseAt:int = 0, waiting:Boolean = false) {
             core = authority;
             journal = file;
+            lobby = waiting;
             checkpointWeek = pauseAt;
-            server = new SessionServer(2, "2", route, restore);
+            server = new SessionServer(2, "2", route, file ? restore : null);
+            server.onDrop = function(slot:int):void { ready[slot] = false; };
         }
         public function invitation(slot:int):String { return server.invitation(slot); }
 
@@ -73,6 +81,26 @@ package {
         private function route(slot:int, parts:Array):String {
             if (stopped) return null;
             var result:String = "state";
+            if (lobby) {
+                if (parts.length != 3) return null;
+                if (parts[2] == "ready") ready[slot] = !ready[slot];
+                else if (parts[2] == "start" && slot == 0 && ready[0] && ready[1] && server.connected(1))
+                    lobby = false;
+                else if (parts[2] != "ping" && parts[2] != "start") return null;
+                if (lobby) return ["2","lobby",slot,core.game.level,server.connected(0)?(ready[0]?2:1):0,
+                    server.connected(1)?(ready[1]?2:1):0].join(" ");
+                parts = ["","","ping"];
+            }
+            if (parts.length == 5 && parts[2] == "page" && parts[3] === String(core.revision) &&
+                slot == core.owner && /^(0|[1-9][0-9]{0,2})$/.test(parts[4])) {
+                if (snapshotRevision != core.revision) {
+                    snapshot = core.presentation(slot);
+                    snapshotRevision = core.revision;
+                }
+                var offset:int = int(parts[4])*220;
+                if (offset >= snapshot.length) return null;
+                return "2 page "+(offset+220 < snapshot.length ? "more " : "end ")+snapshot.substr(offset,220);
+            }
             if (parts.length == 6 && /^[a-z]{1,20}$/.test(parts[2]) &&
                 /^[1-9][0-9]{0,8}$/.test(parts[3]) && /^(0|[1-9][0-9]{0,8})$/.test(parts[4]) &&
                 /^(0|[1-9][0-9]{0,8})$/.test(parts[5])) {
@@ -80,7 +108,7 @@ package {
                 try {
                     result = core.submit(slot,int(parts[3]),int(parts[4]),parts[2],int(parts[5]));
                     if (result == "ok") {
-                        append([slot,parts[3],parts[4],parts[2],parts[5],fingerprint()].join(" "));
+                        if (journal) append([slot,parts[3],parts[4],parts[2],parts[5],fingerprint()].join(" "));
                         if (checkpointWeek && core.round == checkpointWeek && core.phase == "PlayerTurn")
                             paused = true;
                     }

@@ -14,15 +14,27 @@ package {
         public var trades:int;
         private var busy:Boolean;
 
-        public function TurnAuthority(app:Object, fixtureSeed:uint = 0) {
+        public function TurnAuthority(app:Object, fixtureSeed:uint = 0, level:int = 2) {
             a = app;
             a.sound_enabled = false;
             seed = fixtureSeed;
             if (seed) a.matchDraws(draw);
-            a.__frm_Level_button_novice_click(null);
+            switch (level) {
+                case 2: a.__frm_Level_button_novice_click(null); break;
+                case 3: a.__frm_Level_button_beginner_click(null); break;
+                case 4: a.__frm_Level_button_intermediate_click(null); break;
+                case 5: a.__frm_Level_button_expert_click(null); break;
+                case 6: a.__frm_Level_button_master_click(null); break;
+                default: throw new Error("unsupported level");
+            }
             settle();
             a.__frm_HowManyPlayers_2_click(null);
             settle();
+        }
+
+        public function presentation(slot:int):String {
+            if (finished || slot != owner) return "";
+            return ScreenView.encode(a,phase);
         }
 
         private function draw():Number {
@@ -226,6 +238,9 @@ package {
                     if (!next) return false;
                     a.frm_Auction_ok(); break;
                 case "AmountNew":
+                    if (action == "cancel" && a.frm_AmountNew_button_x.visible) {
+                        a.__frm_AmountNew_button_x_click(null); break;
+                    }
                     if (action != "amount" || n > 999999999) return false;
                     a.frm_AmountNew_amount.text = String(n);
                     a.doAmount(); break;

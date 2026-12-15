@@ -8,6 +8,7 @@ export WINEPREFIX="$PWD/build/wine-match" WINEDEBUG=-all
 unset WAYLAND_DISPLAY
 SDK="$ROOT/sdk"
 OUT=$PWD/build/match
+if [[ ${1:-} == views ]]; then OUT="$OUT-views"; export WINEPREFIX="$WINEPREFIX-views"; fi
 if [[ ${GAZ_STEAM_TEST:-0} == 1 ]]; then OUT="$OUT-steam"; export WINEPREFIX="$WINEPREFIX-steam"; fi
 mkdir -p "$OUT"
 ln -sfn "$DATA/original/swf" "$OUT/SWF"
@@ -26,5 +27,6 @@ if [[ ${1:-} == network ]]; then
     exec xvfb-run -a -s "-screen 0 1024x768x24 -nolisten tcp" python3 tests/match/run.py
 fi
 cd "$OUT"
+if [[ ${1:-} == views ]]; then touch views; fi
 if [[ ${1:-} == *actions ]]; then touch actions; else unlink actions 2>/dev/null || true; fi
 exec xvfb-run -a -s '-screen 0 1024x768x24 -nolisten tcp' timeout 150 wine "$SDK/bin/adl.exe" -profile extendedDesktop app.xml

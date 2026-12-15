@@ -10,24 +10,22 @@
   two-human market purchase and sale. No complete offline match yet.
 * **Steam feasibility partial.** SDK 1.65, ownership, friends-only lobby,
   relay readiness and reliable self-P2P passed. Experimental Linux sidecar
-  carried four requests and replies between AIR processes on the same account. Need another owner on another
+  carried a full scripted match on the same account. Need another owner on another
   network for discovery, invites, remote exchange and relay verification.
   [Details](docs/steamworks-feasibility.md).
 * **1 — Characterization in progress.** Candidate scan and screen review
   started. Complete alias, timer, event and intermediate save tracing.
-* **2–3 — Quick market slice only.** Original handler hashes matched local
-  and loopback TCP. Corrected nested loader startup race by waiting for Flex
-  initialization. Two scripted peers verified rejection and reconnect. An independent
-  AIR process then traded against the same AIR server through TcpTransport.
-  Extend to partial amounts, finance, other actions, AI and complete turns.
-* **4 — Pending.** Integrate the game clients, lobby, waiting, host/join,
-  reconnect UI and Windows interoperability tests.
-* **5 — Market checkpoint only.** Orderly restart, token continuity, replay
-  rejection, incomplete pending file and corruption tests passed. Fixed a
-  shared-array mutation that dropped session metadata. Validate other boundaries
-  and revisions, test crash recovery and implement dedicated service.
+* **2–3 — One full scripted path verified.** Two independent AIR clients,
+  original simulation, six AI opponents, interactive events and normal exit.
+  [Coverage](docs/action-coverage.md) lists missing operations and tests.
+* **4 — [Flex UI](docs/play-online.md) in progress.** Two windows exercised
+  a private lobby, reconnect, readiness, ship selection and turn handoff.
+  All 3,237 steps resolved against offered actions in a separate local run.
+  Human full-match and native Windows tests remain open.
+* **5 — Recovery in progress.** Market checkpoints and deterministic
+  full-match replay passed orderly restart. Listen UI sessions are in memory.
 * **6–7 — Pending.** Validate cross-network transport, migration, installer,
-  uninstall, release packaging and full scripted match regression.
+  uninstall and release packaging.
 
 ## Full turn driver
 
@@ -46,7 +44,7 @@ AIR players and one authoritative game. Both agreed on revision 79 before
 an orderly restart and on revision 3,237, week 91, winner 12 after reconnect.
 The initial high-rate client disconnected at step 1,793. Pacing each action
 fixed the test without removing socket limits. The prior market suite passed
-after sharing the session listener. Whole-match crash recovery, human UI and
+after sharing the session listener. Whole-match crash recovery, human playtesting and
 additional seeds remain separate checks.
 
 The mixed single-account test also passed the full local trace. The Steam
@@ -54,7 +52,7 @@ helper forwarded 62 pairs before restart and 2,323 afterward. A guided
 launcher and route diagnostics are available for the pending two-owner test.
 
 The [binding inventory](docs/action-coverage.md) accounts for all 519 clicks.
-283 have a mapped operation, including equivalents. A 45-command fixture
+284 have a mapped operation, including equivalents. A 45-command fixture
 matched the purchased and mod SWFs for finance, non-quick trading, warehouse
 transfers, supply target and ticket price. Remaining branches are listed in
 the inventory. Original file and account operations stay local.

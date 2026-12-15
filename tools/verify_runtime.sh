@@ -18,6 +18,7 @@ export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Djava.awt.headless=true"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/tools/paths.sh"
+source "$ROOT/tools/muted-tests.sh"
 SDK="$ROOT/sdk"
 WINE="${WINE:-wine}"
 export WINEPREFIX="${WINEPREFIX:-$ROOT/build/wineprefix}"

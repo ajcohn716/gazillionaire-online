@@ -143,13 +143,16 @@ client cannot establish cross-network or SDR compatibility.
 
 ## Private Windows and Linux invitation path
 
-The **steam.1** launcher enumerates immediate friends locally. Both sides
-select the expected Steam identity. The host supplies its selected seat
-through stdin, creates a private two-member lobby and requests a direct
-invitation. The guest accepts in Steam with the helper already waiting.
+The **steam.2** host can choose a friend in AIR. The host launcher starts
+a loopback control socket with a random launch token. After authentication
+the socket accepts bounded friend-list, invite and stop requests. Only
+IDs returned by the local helper can be invited. AIR supplies the selected
+guest seat directly and the local controller writes its credentials to the
+helper's stdin. The helper creates a private two-member lobby and requests
+a direct invitation. The guest accepts in Steam with the helper already waiting.
 Check the invitation sender, lobby owner, mode tag, lobby membership and
 authenticated P2P identity. A one-use local nonce lets the new guest AIR
-window join automatically. The host substitutes the copied seat's original
+window join automatically. The host substitutes the selected seat's original
 session and key only on loopback. The guest cannot select another seat.
 Existing AIR validation and serial simulation still apply.
 
@@ -160,7 +163,8 @@ to include the win64 redistributable for this private playtest.
 ```sh
 python3 tools/package_windows.py --steam build/valve/sdk --private-runtime \
   --compiler build/llvm-mingw/bin/x86_64-w64-mingw32-clang++
-tests/steam-setup.sh build/releases/*steam.1-setup.exe
+tests/steam-setup.sh build/releases/*steam.2-setup.exe
+tests/lobby-invite.sh
 ```
 
 The wizard embeds the x64 helper, pinned Valve runtime, LLVM license and

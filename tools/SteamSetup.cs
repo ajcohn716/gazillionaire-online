@@ -17,7 +17,7 @@ partial class Setup {
     Process steam;
 
     void AddSteam() {
-        Place(new Label(), 24, 301, 566, 25, "Steam playtest   •   Hosts copy a guest seat first. Guests leave Play closed.");
+        Place(new Label(), 24, 301, 566, 25, "Steam playtest   •   Hosts invite in the game lobby. Guests wait here.");
         Place(loadFriends, 24, 330, 162, 34, "Steam friends");
         Place(friends, 196, 334, 394, 30, "");
         Place(invite, 24, 374, 166, 34, "Invite friend");

@@ -14,7 +14,7 @@ def payload(path):
     required = ['LICENSE', 'docs/reference/code_match_report.json',
                 'tools/code_match/MeasureCode.java', 'tools/code_match/RestoreMxmlNamespaces.java',
                 'tools/code_match/classes.txt', 'tools/app.xml', 'tools/paths.py',
-                'tools/windows_build.py', 'tools/prepare_build.py', 'tools/export_source.py', 'tools/clean_source.py',
+                'tools/lobby_host.py', 'tools/windows_build.py', 'tools/prepare_build.py', 'tools/export_source.py', 'tools/clean_source.py',
                 'tools/recover_embeds.py', 'tools/overlay.py', 'tools/measure_code.py',
                 'tools/member_cleanup.json', 'tools/codegen_cleanup.json', 'tools/initializer_cleanup.json']
     required.extend(n for n in files if n.startswith('multiplayer/') and '/server/' not in n)
@@ -60,7 +60,7 @@ if __name__ == '__main__':
         extras = ['-define:STEAM_TEST', '-resource:' + str(directory/'gaz_probe.exe') + ',probe',
                   '-resource:' + str(runtime) + ',steam64',
                   '-resource:' + str(license_path) + ',llvmLicense', ROOT/'tools/SteamSetup.cs']
-    exe = out / (NAME + ('-steam.1' if args.steam else '') + '-setup.exe')
+    exe = out / (NAME + ('-steam.2' if args.steam else '') + '-setup.exe')
     subprocess.run(['mcs', '-target:winexe', '-platform:x64', '-optimize+',
                     '-r:System.Windows.Forms', '-r:System.Drawing', '-r:System.IO.Compression',
                     '-r:System.IO.Compression.FileSystem', '-resource:' + str(bundle) + ',kit',

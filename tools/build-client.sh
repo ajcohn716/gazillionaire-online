@@ -11,7 +11,7 @@ if [[ ${1:-} == smoke ]]; then out=$ROOT/build/client-test; if [[ ${2:-} == resu
 # internal startup fields. Compiling multiplayer/ui directly creates ui::GazOnline.
 mkdir -p "$out/src"
 src="$out/src/GazOnline.mxml"
-cp multiplayer/ui/{Client.as,GazOnline.mxml} "$out/src/"
+cp multiplayer/ui/{Client.as,LobbySteam.as,GazOnline.mxml} "$out/src/"
 if [[ ${1:-} == smoke ]]; then
     cp tests/match/{Smoke,Strategy}.as "$out/src/"
     # Only the disposable smoke build receives the scripted seat and seed hook.
@@ -19,7 +19,7 @@ if [[ ${1:-} == smoke ]]; then
         -e '/revision = int(f\[2\]);/a\            currentView = f.slice(2);' \
         -e '/clearPanel(page\[0\]);/a\            currentActions = page[2];' \
         -e 's/setTimeout(poll,700)/setTimeout(poll,fixtureSeed ? 75 : 700)/' "$out/src/Client.as"
-    sed -e 's/openMenu()/openMenu(); beginSmoke()/' -e '/Script source=/a\    <mx:Script source="Smoke.as"/>' multiplayer/ui/GazOnline.mxml > "$src"
+    sed -e 's/openMenu()/openMenu(); beginSmoke()/' -e '/Script source="Client.as"/a\    <mx:Script source="Smoke.as"/>' multiplayer/ui/GazOnline.mxml > "$src"
 fi
 sdk=$ROOT/sdk
 ln -sfn "$DATA/original/swf" "$out/SWF"

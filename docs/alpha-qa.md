@@ -7,7 +7,7 @@ Keep the source kit and all test data private.
 ## Start here on Windows
 
 For a [private Steam invitation](steam-test.md#private-steam-invitation),
-use the **steam.1** installer and its Steam controls after installation.
+use the **steam.2** installer to host directly from the game lobby.
 The original alpha uses the TCP steps below.
 
 1. Use 64-bit Windows 10 or 11 with .NET Framework 4.8, your own installed

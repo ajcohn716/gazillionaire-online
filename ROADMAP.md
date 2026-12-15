@@ -211,3 +211,21 @@ acceptance between two owners on separate networks, automatic guest launch,
 gameplay, reconnect, role reversal and the observed route. Both launchers
 must be running for invitations. One guest per Steam session. Cold launch
 and publisher depot integration remain out of scope for this private build.
+
+## In-game Steam invitations · 2026-12-15
+
+Added the host friend picker, open-seat check, direct invitation and
+pending cancellation in the AIR lobby. The steam.2 Windows installer and
+Linux launcher use a per-launch authenticated loopback channel. No guest
+credential goes through the clipboard for this path. The guest protocol
+is unchanged. The steam.1 guest can still wait in the launcher.
+
+The real Steam friends list loaded from the normal Linux launcher command
+and from the Windows build under isolated Proton 10. A separate muted
+virtual-display test used fictional friends and a substitute helper to
+select one friend, authenticate an actual local AIR guest in Seat 2 and
+ready it. The ordinary TCP lobby and both clients' save/resume at revision
+10 passed. The updated Windows payload rebuilt from the purchased copy
+under Wine with strict verification. No real invitation was sent. Native
+Windows and actual cross-account invitation, acceptance and remote play
+still need the two-owner test.

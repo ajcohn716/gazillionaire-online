@@ -5,6 +5,7 @@
     paddingTop="14" paddingLeft="28" paddingRight="28" paddingBottom="18" verticalGap="12"
     fontFamily="Arial" fontSize="15" color="#FFFFFF" creationComplete="openMenu()">
     <mx:Script source="Client.as"/>
+    <mx:Script source="LobbySteam.as"/>
     <mx:Style>
         @namespace "http://www.adobe.com/2006/mxml";
         Button { color: #071849; fillColors: #fdfdff, #89c8ff; fillAlphas: 1, 1;
@@ -52,7 +53,11 @@
     <mx:HBox id="inviteBox" width="100%" verticalAlign="middle">
         <mx:ComboBox id="inviteSeat" width="110" change="updateInvite()"/>
         <mx:TextInput id="guest" editable="false" width="100%"/>
-        <mx:Button label="Copy" click="System.setClipboard(guest.text)"/>
+        <mx:Button id="steamFriends" label="Steam friends" click="loadFriends()"/>
+        <mx:ComboBox id="steamFriend" width="100%" prompt="Select a Steam friend"
+            labelField="label" change="refreshInvite()" rowCount="8"/>
+        <mx:Button id="steamSend" label="Invite" click="sendInvite()"/>
+        <mx:Button label="Copy" toolTip="Copy private TCP invitation" click="System.setClipboard(guest.text)"/>
     </mx:HBox>
     <mx:TextArea id="report" width="100%" height="100%" editable="false" backgroundColor="#101758"
         borderColor="#235aab" paddingLeft="14" paddingTop="10" fontSize="16" leading="3"/>

@@ -15,7 +15,7 @@ using Microsoft.Win32;
 partial class Setup : Form {
     const string Game = "Gazillionaire.swf";
 #if STEAM_TEST
-    const string Version = "0.1.0-alpha.1-steam.1";
+    const string Version = "0.1.0-alpha.1-steam.2";
     const int Extra = 126;
 #else
     const string Version = "0.1.0-alpha.1";
@@ -274,6 +274,13 @@ partial class Setup : Form {
 
     void Launch(string xml) {
         try {
+#if STEAM_TEST
+            if (xml == "app.xml" && steam == null && Provision()) {
+                Process.Start(new ProcessStartInfo(Path.Combine(Root, "python/python.exe"), "-X utf8 tools/lobby_host.py")
+                    { UseShellExecute = false, WorkingDirectory = Root, CreateNoWindow = true });
+                return;
+            }
+#endif
             Process.Start(new ProcessStartInfo(Path.Combine(Root, "sdk/bin/adl.exe"), "-profile extendedDesktop " + xml)
                 { UseShellExecute = false, WorkingDirectory = Client });
         } catch (Exception e) { status.Text = e.Message; }

@@ -66,6 +66,7 @@ private function listGames():void {
 private function updateInvite():void {
     if (match && inviteSeat.selectedIndex >= 0)
         guest.text = match.invitation(inviteSeat.selectedIndex+1);
+    refreshInvite();
 }
 
 private function show(c:UIComponent, on:Boolean):void { c.visible = c.includeInLayout = on; }
@@ -85,9 +86,13 @@ private var initialLaunch:Boolean = true;
 private function steamLaunch(e:InvokeEvent):void {
     NativeApplication.nativeApplication.removeEventListener(InvokeEvent.INVOKE, steamLaunch);
     var args:Array = e.arguments;
-    if (!setup.visible || match || link || args.length != 3 || args[0] !== "steam" ||
+    if (!setup.visible || match || link || args.length != 3 || (args[0] !== "steam" && args[0] !== "lobby") ||
         !/^[1-9][0-9]{3,4}$/.test(args[1]) || int(args[1]) < 1024 || int(args[1]) > 65535 ||
         !/^[a-f0-9]{48}$/.test(args[2])) return;
+    if (args[0] == "lobby") {
+        startControl(int(args[1]),args[2]);
+        return;
+    }
     auth = [args[1], "steam", args[2]];
     connectSeat();
 }
@@ -95,6 +100,7 @@ private function openMenu():void {
     clearTimeout(timerId);
     if (link) link.close();
     link = null;
+    resetInvites();
     if (match) match.shutdown();
     match = null;
     if (movie) {
@@ -257,7 +263,8 @@ private function receiveFrame(frame:String):void {
             report.text = list.join("\n")+"\n\nSix computer opponents play automatically.";
             button(f[4+int(f[2])] == "2" ? "Unready" : "Ready",function():void { request("ready"); });
             if (f[2]=="0") button("Start game",function():void { request("start"); },readyToStart);
-            message.text = "All seats must be ready. Send each guest their own private invitation.";
+            refreshInvite();
+            if (!inviting || joined) message.text = "All seats must be ready before the host can start.";
         }
     } else if (f[1] == "page") {
         if (f.length != 4 || chunk >= 999) { link.close(); return; }

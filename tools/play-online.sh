@@ -7,9 +7,12 @@ cd build/client
 descriptor=app.xml
 if [[ ${1:-} == second ]]; then descriptor=second.xml; fi
 args=()
-if [[ ${1:-} == steam ]]; then
+if [[ ${1:-} == first && -x ../steam/gaz_probe && -f ../steam/steam_appid.txt ]]; then
+    exec python3 ../../tools/lobby_host.py
+fi
+if [[ ${1:-} == steam || ${1:-} == lobby ]]; then
     [[ $# == 3 && $2 =~ ^[1-9][0-9]{3,4}$ && $3 =~ ^[a-f0-9]{48}$ ]] || exit 2
-    args=(-- steam "$2" "$3")
+    args=(-- "$1" "$2" "$3")
 fi
 if [[ -n ${GAZ_PROTON:-} ]]; then
     export STEAM_COMPAT_CLIENT_INSTALL_PATH="${STEAM_COMPAT_CLIENT_INSTALL_PATH:-$HOME/.local/share/Steam}"

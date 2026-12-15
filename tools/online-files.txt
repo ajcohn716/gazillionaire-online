@@ -63,6 +63,7 @@ multiplayer/match/TurnAuthority.as
 multiplayer/server/Dedicated.as
 multiplayer/ui/Client.as
 multiplayer/ui/GazOnline.mxml
+multiplayer/ui/LobbySteam.as
 probes/steam/CMakeLists.txt
 probes/steam/Test-Steam.cmd
 probes/steam/bridge.h
@@ -78,6 +79,8 @@ tests/client.sh
 tests/compare-actions.sh
 tests/dedicated.py
 tests/installer.py
+tests/lobby-invite.py
+tests/lobby-invite.sh
 tests/lobby-seat.py
 tests/market.py
 tests/market.sh
@@ -132,6 +135,7 @@ tools/export_source.py
 tools/fetch_sdk.sh
 tools/initializer_cleanup.json
 tools/launcher.py
+tools/lobby_host.py
 tools/measure_code.py
 tools/member_cleanup.json
 tools/muted-tests.sh

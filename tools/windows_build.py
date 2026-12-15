@@ -85,7 +85,7 @@ def main(game):
     src = BUILD / 'ui'
     src.mkdir()
     CLIENT.mkdir()
-    for name in ('GazOnline.mxml', 'Client.as'):
+    for name in ('GazOnline.mxml', 'Client.as', 'LobbySteam.as'):
         shutil.copyfile(ROOT / 'multiplayer/ui' / name, src / name)
     compile_air('-debug=true', '-theme=' + str(SDK / 'frameworks/themes/Halo/halo.swc'),
                 '-target-player=32.0', '-swf-version=43',

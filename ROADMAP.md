@@ -268,3 +268,14 @@ headers or import libraries are included. The Steam option uses the
 purchased game's AppID after opt-in and retains the ownership checks.
 Publisher endorsement is unconfirmed. Hosted verification, native Windows
 and two-account remote play remain to be checked.
+
+## Public Windows prerelease · 2026-12-15
+
+Published [steam.3](https://github.com/ajcohn716/gazillionaire-online/releases/tag/v0.1.0-alpha.1-steam.3)
+from 08239ea. Push CI passed. Retried a slow Ubuntu dependency download on
+a fresh runner. [Test and publish jobs](https://github.com/ajcohn716/gazillionaire-online/actions/runs/49659416496)
+passed. Anonymous downloads of the EXE and checksum matched the local files
+byte for byte. Installer SHA-256 is
+`0ea16f2f59d3a3025215bcae7ba2a086b7ae320dc06a7c337b04d34630eca9a6`.
+The installer is unsigned. Native Windows and a live invite between two
+owners on different networks remain unverified.

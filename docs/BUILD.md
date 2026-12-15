@@ -47,3 +47,33 @@ Launch through `run.sh`: it assembles the relative asset directories the game
 loads. AIR is preferred for fidelity; Ruffle's AIR support is incomplete.
 
 [Verification](VERIFICATION.md) · [Architecture](ARCHITECTURE.md)
+
+## FFDec 24.1.1 portable installation
+
+Set `FFDEC_JAR` to the absolute path of ffdec.jar and put the corresponding
+ffdec launcher on PATH. Set JAVA_HOME to JDK 17. Run `tools/bootstrap.sh`
+with an optional Steam game directory for fresh extraction. After a previous
+extraction, run `tools/bootstrap.sh --reuse-assets` to regenerate only the raw
+application scripts, build and enforce the strict reference report. This
+replaces generated source. Keep edits in the tools.
+
+The fork and remote upstream HEAD both started at 7667c9fbc39240ce6b5efcc468b0171c7fcfe87d.
+Steam build 4594973 and its extracted SWF match original_sha256 in
+[the reference report](reference/code_match_report.json). The JAR matches too.
+The portable distribution additionally supplies flashlib with playerglobal32_0
+and airglobal. With those SWCs available FFDec infers return types and omits
+casts around Math.max in CustomComboBoxSkin and Math.floor in Gazillionaire.
+The latter's newline-normalized digest starts a4620d7d instead of 1635c6bf.
+Changing just the Java runtime (17.0.21.1 vs 27.0.1.1) produced identical
+skin files for each library configuration. Both simplification and automatic
+deobfuscation defaulted off. Python 3.14.10 observed the differences in files
+already emitted by Java.
+
+The isolated export stages the JAR and lib dependencies without flashlib,
+uses fresh preferences, checks the input and normalized main source against
+upstream and requires all 700 files before replacing the generated tree.
+The original cleanup assertions remain mandatory. Flex 4.16.1 / AIR 32 with
+JDK 17 matched 9,120 scoped bodies and 666,482 code bytes. The rebuilt SWF
+container digest differs from upstream. The gate compares all report fields
+except that output digest. Run `tools/verify_runtime.sh` with a dedicated
+Wine prefix for additional behavioral coverage.

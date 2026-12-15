@@ -31,7 +31,7 @@ command -v ffdec >/dev/null 2>&1 || { echo "error: ffdec not on PATH" >&2; exit 
 mkdir -p "$DATA/src" "$DATA/assets" "$DATA/original"
 
 echo "==> Application ActionScript from the main Flex application"
-ffdec -export script "$DATA/src/decompiled" "$GAME/Gazillionaire.swf"
+python3 "$ROOT/tools/export_source.py" "$GAME/Gazillionaire.swf"
 
 echo "==> Steam extension ActionScript from the bundled FRESteamWorks Steam ANE"
 if [[ -f "$GAME/META-INF/AIR/extensions/com.amanitadesign.steam.FRESteamWorks/library.swf" ]]; then

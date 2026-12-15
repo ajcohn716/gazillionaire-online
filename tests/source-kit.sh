@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 source tools/paths.sh
-name=gazillionaire-online-0.1.0-dev.2
+name=gazillionaire-online-0.1.0-alpha.1
 python3 tools/package_online.py
 out=$ROOT/build/releases
 work=$(mktemp -d "$ROOT/build/kit-XXXXXX")

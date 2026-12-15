@@ -8,7 +8,7 @@ import tarfile
 from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = 'gazillionaire-online-0.1.0-dev.2'
+NAME = 'gazillionaire-online-0.1.0-alpha.1'
 MANIFEST = ROOT/'tools/online-files.txt'
 
 
@@ -21,7 +21,7 @@ def inputs():
         if (path.resolve() != path or not path.is_relative_to(ROOT) or
                 not path.is_file() or '..' in path.parts):
             raise ValueError(f'Invalid release path {name}')
-        if name not in ('LICENSE', 'README.md', 'ROADMAP.md', '.gitignore'):
+        if name not in ('Play Online', 'Start Windows.cmd', 'LICENSE', 'README.md', 'ROADMAP.md', '.gitignore'):
             if name.split('/')[0] not in ('tools','tests','docs','deploy','multiplayer','probes'):
                 raise ValueError(f'Unexpected source directory {name}')
             if path.suffix not in {'.as','.mxml','.py','.sh','.java','.cmd','.cpp','.h',

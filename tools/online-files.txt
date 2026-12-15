@@ -1,7 +1,9 @@
 .gitignore
 LICENSE
+Play Online
 README.md
 ROADMAP.md
+Start Windows.cmd
 deploy/gazillionaire-online.service
 docs/AI_BALANCING.md
 docs/ARCHITECTURE.md
@@ -22,6 +24,7 @@ docs/SHIPS_AND_AUCTIONS.md
 docs/TURNS.md
 docs/VERIFICATION.md
 docs/action-coverage.md
+docs/alpha-qa.md
 docs/deployment.md
 docs/multiplayer-architecture.md
 docs/online-kit.md
@@ -70,6 +73,7 @@ tests/client-lobby.sh
 tests/client.sh
 tests/compare-actions.sh
 tests/dedicated.py
+tests/installer.py
 tests/lobby-seat.py
 tests/market.py
 tests/market.sh
@@ -117,6 +121,7 @@ tools/export_all.sh
 tools/export_source.py
 tools/fetch_sdk.sh
 tools/initializer_cleanup.json
+tools/launcher.py
 tools/measure_code.py
 tools/member_cleanup.json
 tools/muted-tests.sh
@@ -131,6 +136,7 @@ tools/prepare_build.py
 tools/recover_embeds.py
 tools/run.sh
 tools/server.sh
+tools/stage_windows.py
 tools/verify.sh
 tools/verify_methods.py
 tools/verify_pcode.py

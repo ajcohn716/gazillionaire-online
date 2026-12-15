@@ -1,20 +1,24 @@
-# Online development kit 0.1.0-dev.2
+# Online development kit 0.1.0-alpha.1
 
 This source kit needs a local purchased Steam installation. Nothing is
 installed over the original. Keep each version in its own directory.
 The verified environment is Linux, Java 17, Python 3.14, FFDec 24.1.1,
 Flex 4.16.1 and AIR 32 under Wine. The optional Steam probe builds separately.
-Native Windows play and Proton interoperability remain unverified.
+Standalone Proton 10 passed the lobby test. Native Windows play remains unverified.
 
-## Install
+Use [first-time setup](alpha-qa.md) for the graphical installer.
+The optional helper needs CMake, a C++17 compiler and authorized access
+to the Valve SDK. Do not exchange SDK archives.
+
+## Command-line build for maintainers
 
 From the directory containing the archive and checksum file run the
 following. Inspect the archive source before executing any build scripts.
 
 ```sh
-sha256sum -c gazillionaire-online-0.1.0-dev.2.tar.gz.sha256
-tar -xzf gazillionaire-online-0.1.0-dev.2.tar.gz
-cd gazillionaire-online-0.1.0-dev.2
+sha256sum -c gazillionaire-online-0.1.0-alpha.1.tar.gz.sha256
+tar -xzf gazillionaire-online-0.1.0-alpha.1.tar.gz
+cd gazillionaire-online-0.1.0-alpha.1
 export JAVA_HOME=/path/to/jdk-17
 export FFDEC_JAR=/path/to/ffdec.jar
 tools/build-online.sh "/path/to/steamapps/common/Gazillionaire"
@@ -29,8 +33,8 @@ A rebuild replaces generated files. Stop running games before rebuilding.
 
 See [client instructions](play-online.md), [private server](deployment.md),
 [testing](testing.md), [Steam status](steamworks-feasibility.md) and
-[action coverage](action-coverage.md). The TCP lobby has two seats.
-An incomplete action mapping may block a match. There is no automatic
+[action coverage](action-coverage.md). The TCP lobby has two to six human seats.
+Unexercised interactive branches could still block play. There is no automatic
 migration between versions. Keep your working build alongside its saves.
 
 ## Troubleshooting and removal

@@ -59,3 +59,41 @@ Run `python3 tests/dedicated.py` after building for isolated local recovery
 testing. It exercises both seats through setup, compares the complete market
 screen after restart, checks duplicate rejection and refuses altered and
 truncated copies. Full-match replay uses a separate deterministic fixture.
+
+## Systemd and unprivileged container acceptance
+
+On an authorized test host have an administrator create the gazonline
+system account and group without a login shell. Keep the verified build
+readable and executable by that group, outside /home. Do not point the
+service at links into a developer's home. Give the service no write access
+to the build. As an administrator in the intended guest only, after
+reviewing the unit, use the following from /opt/gazillionaire-online.
+
+```sh
+install -m 0644 deploy/gazillionaire-online.service /etc/systemd/system/
+systemd-analyze verify /etc/systemd/system/gazillionaire-online.service
+systemctl daemon-reload
+systemctl start gazillionaire-online
+journalctl -u gazillionaire-online -n 60
+runuser -u gazonline -- env GAZ_STATE_DIR=/var/lib/gazillionaire-online tools/server.sh status
+```
+
+Check that the port is loopback-only with `ss -ltn`. The unit's state
+directory contains the prefix, air.log, live seats and persistent match.log.
+Restrict journal and backup access to administrators. Stop the unit,
+confirm exit and back up the stopped directory privately with permissions
+preserved. Start again, retrieve fresh seat lines and compare the same turn,
+private balances and pending choice. Test restoring a copy in a separate
+private state directory. Never concatenate journals. The example leaves
+automatic restarts disabled to avoid a loop on corrupt saves.
+
+For Proxmox use a disposable **unprivileged** Debian guest with systemd,
+persistent guest-local storage and no public game port. Have the operator
+confirm the unprivileged flag and mapped ownership from the management
+console. Inside the guest repeat the Debian prerequisites, foreground
+smoke and unit checks. Verify the heartbeat, stop the service, reboot the
+guest and start it again. Confirm the same journal replays. Check the event
+log for namespace, Xvfb, Wine or filesystem denials. If the service cannot
+start, record the failing directive or runtime error. Keep isolation in
+place. Do not grant privileged container mode, host devices, extra capabilities
+or an unconfined security profile as a workaround.

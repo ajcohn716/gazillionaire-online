@@ -1,20 +1,19 @@
 # Playing over TCP
 
-Prepare the verified local game and SDK as in the main README. With Java 17
-and FFDEC_JAR configured, run these in the checkout.
-
-```sh
-tools/build.sh online
-tools/build-client.sh
-tools/play-online.sh
-```
+Open **Play Online** and choose **Play** after the
+[first-time setup](alpha-qa.md). No Steam helper is needed.
 
 Use **Create lobby** to host. Novice is the tested difficulty. Choose 2–6 human seats. The original rules add six AI opponents. Select each guest seat and privately send its unique code. It contains a port, a
 session identifier and a reusable credential. Keep a copy until the match
-ends. On the same computer use `tools/play-online.sh second` in another
-terminal to open a separate AIR application. On another computer each
-owner needs their own build and an authenticated private tunnel. For
-example, replace PORT with the first number in the invitation and use a
+ends. On the same computer choose **Second window** in the launcher to open a separate AIR application. On another computer each
+owner needs their own build and an authenticated private tunnel. For a prepared SSH connection select **Private TCP tunnel** on the
+guest launcher. Enter the trusted user@host and paste the invitation.
+Wait for **Tunnel ready**. Keep the launcher running until disconnect.
+This requires a known host key, an available login key and the default
+SSH port. Use a dedicated forwarding-only account. Custom SSH configuration
+is ignored. Never accept login details or host keys from a stranger.
+
+For an existing manually managed SSH tunnel, replace PORT with the first number in the invitation and use a
 trusted SSH login on the host.
 
 ```sh
@@ -35,6 +34,6 @@ Use **Save and exit**, then choose the timestamp and **Resume**. Issue fresh
 invitations since the port can change. All seats ready again. Never share
 the match files. Company names accept up to 24 letters, digits, spaces or
 hyphens. The first letter or digit is required. This development build uses
-text reports in place of some graphical screens and a subset of the
-original controls. An unmapped screen can stall a game. See the
+text reports in place of some graphical screens and a compact set of
+original actions. Report any screen with no usable action. See the
 [action inventory](action-coverage.md). Steam is still experimental.

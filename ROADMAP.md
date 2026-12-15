@@ -134,3 +134,20 @@ host reports the first winner and handles a match with no winner.
 This establishes handler coverage. Event distributions, all planet
 specials, a winning auction, timing interleavings and manual play remain
 open. See [evidence and limits](docs/action-coverage.md).
+
+## 0.1.0-alpha.1 private candidate
+
+Use [Play Online](docs/alpha-qa.md) for the graphical Linux installer,
+host, guest, SSH tunnel and optional two-owner Steam trial. Tested installer
+backend with the purchased copy, existing Flex/AIR SDK and supplied Valve
+archive. Verified Tk startup, local SSH forwarding using temporary keys,
+a normal lobby with standalone Valve Proton 10 on Arch and two scripted
+Flex windows through week 91. Linux staging produced link-free Windows
+runtime files. This local source kit contains no such runtime files.
+
+**Manual acceptance is pending.** Need a clean machine to test prerequisite
+setup and cold SDK download, two people to complete a game, and two licensed
+Steam owners on separate networks for invitations, discovery, live P2P,
+relay evidence and reconnect in both hosting directions. Windows native
+execution, Steam-managed launch, Debian systemd and unprivileged Proxmox
+LXC remain unverified. No push, publication or deployment.

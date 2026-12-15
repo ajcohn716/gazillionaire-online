@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+umask 077
+if ! python3 -c 'import tkinter'; then
+    if command -v zenity >/dev/null; then
+        zenity --error --text="Please install Python 3 with Tk support before running the alpha."
+    fi
+    exit 1
+fi
+exec python3 tools/launcher.py

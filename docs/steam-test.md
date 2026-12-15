@@ -2,10 +2,53 @@
 
 Use two friends, each signed in to their own licensed copy of Gazillionaire
 on different networks. No router changes, VPN or port forwarding for this
-test. Leave the original game closed. The helper tests connectivity only.
-It does not start a match. Never exchange passwords, access codes or saves.
+test. Leave the original game closed. Start with the short connectivity check. Never exchange passwords, access codes or saves.
 
-## Run the check
+## Play Online on Linux
+
+1. Follow the [local installer](alpha-qa.md) on each computer. Each tester
+   also needs CMake, a C++17 compiler, their own authorized Steamworks
+   SDK 1.65 archive and the Steam desktop client. Never send your SDK to
+   another person. If access is unavailable, use private TCP.
+2. Sign in and choose **Set up Steam helper**. Select steamworks_sdk_165.zip.
+   This builds privately and creates the local Gazillionaire development
+   context for 1169100. Choose **Status**. Stop on an initialization or
+   ownership error. Exchange only the two displayed SteamIDs privately.
+3. Leave **Carry game traffic** off. On the guest choose **Wait for invite**
+   and enter the host's SteamID. On the host choose **Host** and enter the
+   guest's ID. Select the intended friend if the overlay opens. Accept in
+   Steam and look for the invitation callback, verified lobby owner and
+   **Reliable exchange complete** on both sides within three minutes.
+4. Repeat with a new host lobby and **Discover** after the lobby number
+   appears. Friends-only lobbies may be absent. Try **Join by number** using
+   the host's ID and lobby number separately. Log each route and failure
+   independently. Do not open a public lobby. Reverse roles and repeat.
+
+## Try a full Linux game
+
+* On both computers open **Play**. The host creates a two-human AIR lobby
+  and privately shares **only** the guest seat invitation. Treat it as a
+  password. Both testers check **Carry game traffic** in Play Online.
+* Repeat the entry method that worked. Enter the other owner's SteamID
+  and, if requested, the lobby number. Both paste the original guest
+  invitation into the masked prompt. The host helper uses the port.
+  The guest launcher keeps the seat credentials locally for joining.
+* When the guest sees **Steam connected**, choose **Copy join code**.
+  Paste this replacement code in the AIR **Join game** field. Ready both,
+  start and play through the [manual checklist](alpha-qa.md). Keep both
+  helpers open. Use only trusted computers. A local process could occupy
+  the single-use bridge. Each helper session has a twelve-hour limit.
+* Record receivedFrames and route during actual gameplay on each side.
+  Test a disconnect at a choice. Stop both helpers, return the guest to
+  the menu and repeat the bridge steps with a fresh Steam lobby. Use the
+  original guest invitation unless the AIR host resumed a save, in which
+  case copy the current invitation again. Rejoin with the new bridge code.
+  Check that the same decision is pending. Reconnection is manual.
+* Finish the match, compare the end screen, stop both helpers, reverse
+  roles and repeat. Record whether TCP still works independently after
+  stopping both helpers. Neither remote gameplay nor SDR has been verified.
+
+## Standalone short check without the launcher
 
 1. Start Steam. Open the prepared test folder. On Windows double-click
    **Test-Steam.cmd**. On Linux run **./test-steam.sh** from that folder.

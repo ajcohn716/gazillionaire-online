@@ -3,7 +3,8 @@ Gazillionaire \
 ======
 Reconstructs the Steam AIR/Flex release of Gazillionaire.
 
-For the experimental two-player mod see the [online build](docs/online-kit.md),
+For the private 0.1.0-alpha.1 candidate, open **Play Online** on Linux.
+See [first-time setup and QA](docs/alpha-qa.md), [online build](docs/online-kit.md),
 [host and join guide](docs/play-online.md), [private server](docs/deployment.md)
 and [verified milestones](ROADMAP.md). The commands below build the offline game.
 

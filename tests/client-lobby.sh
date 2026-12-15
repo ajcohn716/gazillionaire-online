@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 source tools/muted-tests.sh
 unset WAYLAND_DISPLAY
 export WINEPREFIX="$PWD/build/wine-lobby" WINEDEBUG=-all
+export GAZ_COMPAT_DATA="$PWD/build/proton-lobby"
 tools/build-client.sh
 xvfb-run -a -s '-screen 0 1024x768x24 -nolisten tcp' bash -ec '
     tools/play-online.sh >build/client-lobby.log 2>&1 &

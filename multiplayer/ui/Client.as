@@ -274,7 +274,9 @@ private function receiveFrame(frame:String):void {
             if (f[7] == "Done") {
                 clearPanel("Game over");
                 scoreline.text = "Week "+f[4];
-                report.text = int(f[5]) >= 7 ? "Opponent "+(int(f[5])-6)+" wins." : "Player "+(int(f[5])+1)+" wins.";
+                report.text = int(f[5]) < 0 ? "Match ended without a winner." :
+                    "First to reach the goal  •  "+(int(f[5]) >= 7 ?
+                    "Opponent "+(int(f[5])-6) : "Player "+(int(f[5])+1));
                 show(leave,false);
                 show(saveExit,false);
                 show(home,true);

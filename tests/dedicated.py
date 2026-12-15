@@ -20,8 +20,8 @@ def request(s, sid, command):
     return s.recv(n,socket.MSG_WAITALL).decode().split()
 
 
-def run(folder, prior=None, damaged=False, seats=2):
-    env = dict(os.environ, GAZ_STATE_DIR=str(folder), GAZ_LEVEL="2", GAZ_PLAYERS=str(seats if not prior else 2))
+def run(folder, prior=None, damaged=False, seats=2, level=2):
+    env = dict(os.environ, GAZ_STATE_DIR=str(folder), GAZ_LEVEL=str(level if not prior else 2), GAZ_PLAYERS=str(seats if not prior else 2))
     proc = subprocess.Popen([SERVER,'run'], env=env)
     sockets = []
     try:
@@ -51,7 +51,7 @@ def run(folder, prior=None, damaged=False, seats=2):
         for i,(port,sid,key) in enumerate(invites):
             s = socket.create_connection(('127.0.0.1',int(port)),5)
             sockets.append(s)
-            assert request(s,sid,'hello '+key)[:3] == ['2','lobby',str(i)]
+            assert request(s,sid,'hello '+key)[:4] == ['2','lobby',str(i),str(level)]
             if i == 0:
                 assert request(s,sid,'start')[1] == 'lobby'
             assert request(s,sid,'ready')[4+i] == '2'
@@ -132,3 +132,11 @@ if __name__ == '__main__':
         initial = run(folder,seats=6)
         run(folder,initial,seats=6)
         print('PASS six-seat assignment, ship selection and private market resume')
+
+
+    for size in range(3,7):
+        with tempfile.TemporaryDirectory(dir=ROOT/'build') as tmp:
+            folder = Path(tmp)
+            initial = run(folder,seats=size,level=size)
+            run(folder,initial,seats=size,level=size)
+            print('PASS setup and market recovery at level',size,'with',size,'seats')

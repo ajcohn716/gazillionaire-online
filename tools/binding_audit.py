@@ -54,7 +54,9 @@ def classify(rows, routines):
             category, detail = INFO, 'Context help only, no command needed'
         elif row[8] != 'mapped':
             raise ValueError('Unclassified click '+name)
-        elif phase.startswith('HelpNew') or phase in ('File','DistanceChart','History','Time','Weather','News','Money') or (
+        elif phase.startswith('HelpNew') or phase in ('File','DistanceChart','History','Time','Weather','News','Money','ShipInfo') or (
+            phase in ('Market','Warehouse','Supply') and '_view_' in name) or (
+            name == '__frm_Warehouse_button_other_click') or (
             phase == 'Graph' and 'continue' not in name) or (
             phase == 'Stock' and 'show_' in name) or (
             phase == 'LeavePlanet' and 'planet_' not in name):

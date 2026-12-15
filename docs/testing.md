@@ -69,7 +69,7 @@ uninterrupted seed-1234 trace (ed542c56e2f363b83d4257a5a82ba485366caa2f62594aab0
 This compares network and local mod behavior. Original versus rebuilt
 bytecode and runtime fixtures remain separate gates.
 
-Run `tests/compare-actions.sh` for the 127-command original-versus-online
+Run `tests/compare-actions.sh` for the 301-command original-versus-online
 comparison using the actual purchased SWF in the original leg. Checkpoints
 assert planet replacement, upper preset, balance changes and restored quantities. The original
 leg uses its own RNG, so the comparison excludes the test draw counter and
@@ -119,3 +119,40 @@ the new goal. Both use the actual projected controls. Regenerate the
 inventory to include successful logs. Counts include shared prefixes.
 The dedicated test repeats setup with six TCP seats and restores the same
 private market view, even when the restart defaults request two seats.
+
+
+## Private alpha evidence
+
+After the baseline and online builds, run the following sequentially from
+the checkout. Keep the scripts' virtual displays and isolated audio settings.
+
+```sh
+tests/match.sh network
+tests/compare-actions.sh
+tests/match.sh positive >build/positive.log 2>&1
+tests/match.sh extend >build/extend.log 2>&1
+tests/match.sh decisions >build/decisions.log 2>&1
+tests/match.sh rare >build/rare.log 2>&1
+python3 tools/action_coverage.py --require-evidence
+tools/build-server.sh
+python3 tests/dedicated.py
+tests/client-lobby.sh
+tests/client.sh resume
+tests/client.sh full
+tests/source-kit.sh
+```
+
+The evidence check needs the successful logs from this checkout. Run in
+a fresh build tree to avoid stale evidence. The decisions run takes the
+other path at the week 69 debt prompt. The rare fixture injects a holding,
+a stock crash flag and later a human winner at the maximum target. These
+changes occur only in the disposable test driver. The dedicated runs
+pair each supported level with its matching seat count. This covers each
+setting individually, without testing the entire Cartesian product.
+
+`python3 tests/installer.py` additionally needs an existing local SDK and
+the purchased game in its default Linux Steam folder. Set GAZ_TEST_SDK
+to the authorized SDK 1.65 zip to build the helper in the disposable kit.
+The installer test checks credential separation in the tunnel arguments,
+staging for Windows and strict reconstruction. It does not download the
+cold SDK, initialize Steam, contact a remote SSH host or run Windows.

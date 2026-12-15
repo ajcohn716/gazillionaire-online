@@ -16,14 +16,14 @@ review. It is unsafe to expose those names as a remote dispatch table.
 
 | Intent or transition | Original paths and constraints | Coverage |
 |---|---|---|
-| Setup and ships | initializeGame, set_up_players, select_player_ship, ship availability and financing | Offline smoke |
+| Setup and ships | initializeGame, set_up_players, select_player_ship, ship availability and financing | Setup and recovery |
 | Immediate market trade | frm_Market_buy_sell, buy, sell. Resolve index, check cash, stock, holdings and capacity | Local and TCP fixture |
-| Partial trade and storage | doAmount branches by screen, direction and selected row. Check dialog maximum and storage at the current planet | Pending |
-| Banking, loans, stocks | frm_Bank, frm_Loan, frm_ZinnLoan, frm_Stock and doAmount. Recompute cash, debt limits and shares | Pending |
-| Crew, advertising, passengers, fuel, insurance and tax | Main menu, amount and confirmation callbacks. Apply activation gates, funds, capacity and due amounts | Pending |
-| Special purchases, supply, facilities and auctions | frm_Supply_select and confirmation chains. Check planet, bid, ownership, price and inventory | Pending |
-| Travel and events | frm_Travel2_exit stages 1–7. Bind answers to the current prompt and resume once | Partial upstream fixtures |
-| Turn handoff and AI | frm_Travel3_load consumes playerOrder. Entries above 6 are opponents. Run opponent decisions, round economy and winner checks only here | Ordering and facility fixtures |
+| Partial trade and storage | doAmount branches by screen, direction and selected row. Check dialog maximum and storage at the current planet | Partial trade and storage checks |
+| Banking, loans, stocks | frm_Bank, frm_Loan, frm_ZinnLoan, frm_Stock and doAmount. Recompute cash, debt limits and shares | Finance differential checks |
+| Crew, advertising, passengers, fuel, insurance and tax | Main menu, amount and confirmation callbacks. Apply activation gates, funds, capacity and due amounts | Operations differential checks |
+| Special purchases, supply, facilities and auctions | frm_Supply_select and confirmation chains. Check planet, bid, ownership, price and inventory | Supply and positive bid checks, special outcomes open |
+| Travel and events | frm_Travel2_exit stages 1–7. Bind answers to the current prompt and resume once | Full scripted match and affirmative decisions |
+| Turn handoff and AI | frm_Travel3_load consumes playerOrder. Entries above 6 are opponents. Run opponent decisions, round economy and winner checks only here | Week 91 fixture and goal extension |
 
 Consult [the code map](CODE_MAP.md), [market rules](MARKET.md),
 [turns](TURNS.md), [events](EVENTS.md) and [save layout](SAVE_FORMAT.md).
@@ -31,7 +31,7 @@ Video timers, Flex controls, frame_globals, popup callbacks and selection
 state live outside GameType. A serialized game alone cannot resume arbitrary
 intermediate prompts. Avoid snapshots during unresolved callbacks.
 
-## Executable slice
+## Historical market-only fixture (v1)
 
 The overlay exposes a market authority and AIR ServerSocket listener for
 a trusted fixture. A connection maps to a server-issued slot. Both paths

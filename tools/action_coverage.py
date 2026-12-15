@@ -1,9 +1,10 @@
 """Index actual Flex bindings for local review, never for runtime invocation."""
+import argparse
 import csv
 import re
 from collections import Counter
 from paths import ROOT
-from binding_audit import classify
+from binding_audit import AUTH, classify
 
 # Equivalent original operations. Multiple visual targets may call the same
 # operation. Mark only the implemented dispatch paths, not sibling controls.
@@ -154,8 +155,14 @@ def generate(text, trace):
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--require-evidence',action='store_true',
+                        help='require all comparison and match logs from a prepared test run')
+    args = parser.parse_args()
     trace = ROOT/'build/match/host2.log'
     logs = {trace:'COMPLETE ', ROOT/'build/actions.log':'PASS finance',
+            ROOT/'build/rare.log':'PASS forced crash and final goal',
+            ROOT/'build/decisions.log':'PASS debt cancel, retry, yes and special visit',
             ROOT/'build/positive.log':'PASS positive choices', ROOT/'build/extend.log':'PASS extended target'}
     verified = []
     for path, marker in logs.items():
@@ -166,6 +173,16 @@ if __name__ == '__main__':
     source = (ROOT/'app/src/Gazillionaire.as').read_text()
     rows = list(generate(source, '\n'.join(verified)))
     print(classify(rows, {m[1]:m[0] for m in METHOD.finditer(source)}))
+    if args.require_evidence:
+        if len(verified) != len(logs):
+            raise ValueError('Missing passing traces. Run the fixtures in docs/testing.md')
+        original = (ROOT/'build/original-actions.steps').read_bytes()
+        if original.count(b'\n') != 301 or original != (ROOT/'build/actions.steps').read_bytes():
+            raise ValueError('Expected 301 matching original and online commands')
+        uncovered = [r[2] for r in rows if r[11] == AUTH and r[10] == 0 and r[9] not in ('setup','auto')]
+        if uncovered:
+            raise ValueError('No equivalent command for '+', '.join(uncovered))
+        print('PASS command evidence for all non-setup, non-automatic authoritative bindings')
     with (ROOT/'build/action-coverage.tsv').open('w') as out:
         writer = csv.writer(out,delimiter='\t')
         writer.writerow('phase event binding direct_calls validation possible_writes possible_rng visibility status intent equivalent_trace_count classification disposition'.split())

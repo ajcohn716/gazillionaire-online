@@ -104,12 +104,15 @@ package {
                         add(i ? "Mark "+label : "Clear target","target",i);
                     }
                     lines.push(headings.join("   "));
+                    // Preserve the original grid's filtered order and localized values.
                     for (item=0;item<18;++item) {
-                        t=int(item/6); k=item%6;
-                        var row:Array = [a.currentStrings.getString("comName_"+t+"_"+k)];
-                        for (i=0;i<7;++i) row.push(g.comR[a.frame_globals[i]][t][k]+"%");
+                        var base:int = 14+8*item;
+                        if (!a.frame_globals[base].visible) continue;
+                        var row:Array = [];
+                        for (i=0;i<8;++i) row.push(a.frame_globals[base+i].text);
                         lines.push(row.join("   "));
                     }
+                    lines.push(p.supplyPlanet < 0 ? "No target" : "Target  "+planet(p.supplyPlanet));
                     break;
                 case "WinGame3":
                     if (a.frm_WinGame3_button_ok.visible) add("Finish","next");

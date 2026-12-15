@@ -55,7 +55,7 @@ helper forwarded 62 pairs before restart and 2,323 afterward. A guided
 launcher and route diagnostics are available for the pending two-owner test.
 
 The [binding inventory](docs/action-coverage.md) accounts for all 519 clicks.
-337 have a mapped operation, including equivalents. A 127-command fixture
+337 have a mapped operation, including equivalents. A 301-command fixture
 matched the purchased and mod SWFs for planet replacement, amount preset, finance, non-quick trading, warehouse
 transfers, supply target and ticket price. Remaining branches are listed in
 the inventory. Original file and account operations stay local.
@@ -87,7 +87,7 @@ reconnection, ship selection and the first turn after the change.
 [All 519 click bindings](docs/action-coverage.md) classified. Added all
 13 shortcut toggles, Toggle all, the chart origin, option navigation,
 confirmation dismissal and keep-playing dispatch. Guarded host-only dialog
-focus and keyboard callbacks. The 127-command differential path includes
+focus and keyboard callbacks. The 301-command differential path includes
 stock transactions, insurance, advertising, shortcut reversibility,
 tax notice and reports. The 3,237-step presented-control trace still
 matches the fixture. Branch and manual testing remain open.
@@ -120,3 +120,17 @@ A single-account bridge with an eight-second join delay completed 3,237
 actions with restart at 79. Remote invites, lobby discovery, joining,
 reconnection, route and full gameplay still require two licensed owners
 on separate networks. No public listing or external deployment.
+
+## Alpha regression evidence
+
+301-command retail comparison, all ship previews, grid selections,
+filtered supply views, credit limits, reports, ads and planet indices.
+210 authoritative rows have command equivalents. Ten are setup actions
+and one is automatic fast travel. All five levels and all five player
+counts passed dedicated start and restart in paired configurations.
+The debt cancellation, retry, yes and Special path passed at week 69.
+Synthetic stock crash and terminal human victory fixtures passed. The
+host reports the first winner and handles a match with no winner.
+This establishes handler coverage. Event distributions, all planet
+specials, a winning auction, timing interleavings and manual play remain
+open. See [evidence and limits](docs/action-coverage.md).

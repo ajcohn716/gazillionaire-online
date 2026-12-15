@@ -24,24 +24,54 @@ package {
             assertState(options.length == 8 && core.submit(0,2,1,"replace",8) == "illegal");
             act("replace",1);
             assertState(core.phase == "Planets" && before.indexOf(core.game.planetIndex[6]) == -1);
-            while (core.phase != "MainMenu" && core.revision < 20) {
+            for (var index:int=0;index<7;index++) {
+                var saved:int = core.game.planetIndex[index];
+                act("planet",index);
+                act("replace",0);
+                assertState(core.game.planetIndex[index] == saved);
+            }
+            for (index=2;index<=7;index++) {
+                // Replacement labels depend on the retail RNG. The available
+                // planet IDs are the sorted complement of the current system.
+                var available:Array = [];
+                for (var body:int=0;body<14;body++)
+                    if (core.game.planetIndex.slice(0,7).indexOf(body) < 0) available.push(body);
+                act("planet",6);
+                act("replace",index);
+                assertState(core.phase == "Planets" && core.game.planetIndex[6] == available[index-1]);
+            }
+            var reviewed:Boolean;
+            while (core.phase != "MainMenu" && core.revision < 94) {
+                if (core.phase == "ChooseShip" && !reviewed) {
+                    reviewed = true;
+                    for each (var ship:Array in JSON.parse(decodeURIComponent(core.presentation(0)))[2]) {
+                        if (ship[1] != "ship") continue;
+                        act("ship",ship[2]);
+                        act("no");
+                        assertState(core.phase == "ChooseShip");
+                    }
+                }
                 var cmd:Array = policy[core.owner].choose(core.view(core.owner)).split(" ");
                 act(cmd[0],int(cmd[1]));
             }
             var p:Object = core.game.p[0];
             var cash:Number = p.cash;
             assertState(core.submit(1,1,core.revision,"control",0) == "turn");
-            assertState(core.submit(0,20,core.revision-1,"control",0) == "stale");
-            assertState(core.submit(0,20,core.revision,"control",999) == "illegal");
+            assertState(core.submit(0,core.revision+1,core.revision-1,"control",0) == "stale");
+            assertState(core.submit(0,core.revision+1,core.revision,"control",999) == "illegal");
             press("bank");
             press("deposit");
-            press("upper");
+            press("lower"); press("middle"); press("upper");
             var preset:Array = JSON.parse(decodeURIComponent(core.presentation(0))) as Array;
             assertState(int(preset[3]) == cash && p.cash == cash && !p.savings);
             act("amount",100);
             assertState(p.savings == 100 && p.cash == cash-100);
             press("withdraw_max");
             assertState(p.savings == 0 && p.cash == cash);
+            press("deposit_max");
+            press("withdraw"); act("amount",1);
+            press("withdraw_max");
+            assertState(!p.savings && p.cash == cash);
             press("continue");
             press("loan");
             press("borrow");
@@ -49,13 +79,26 @@ package {
             assertState(p.loan == 200 && p.cash == cash+200);
             press("repay_max");
             assertState(p.loan == 0 && p.cash == cash);
+            press("borrow_max");
+            press("repay"); act("amount",1);
+            press("repay_max");
+            assertState(!p.loan && p.cash == cash);
             press("continue");
             press("marketplace");
+            press("view_all");
+            for (index=0;index<18;index++) act("select",index);
+            press("view_cargo"); press("view_available");
+            assertState(p.cash == cash && !p.cargoTons);
             act("select",0);
             press("buy");
             act("amount",1);
             assertState(p.cargoTons == 1 && p.cash < cash);
+            var purchase:Number = p.cash;
             press("warehouse");
+            press("view_all");
+            for (index=0;index<18;index++) act("store",index);
+            press("view_cargo"); press("view_available");
+            assertState(p.cash == purchase && p.cargoTons == 1);
             act("store",0);
             press("store");
             act("amount",1);
@@ -70,9 +113,22 @@ package {
             act("amount",1);
             assertState(p.cargoTons == 0 && p.cash == cash);
             press("supply");
+            press("view_all");
+            assertState(JSON.parse(decodeURIComponent(core.presentation(0)))[1].split("\n").length == 20);
+            press("view_cargo");
+            assertState(JSON.parse(decodeURIComponent(core.presentation(0)))[1].split("\n").length == 2);
+            press("view_available");
+            for (index=6;index>=0;--index) {
+                act("target",index);
+                assertState(index ? p.supplyPlanet != p.planet : p.supplyPlanet == -1);
+            }
             act("target",1);
             assertState(p.supplyPlanet != p.planet);
             press("continue");
+            press("warehouse"); press("other"); act("next");
+            press("quick"); press("quick"); press("supply");
+            press("warehouse"); press("continue");
+            press("supply"); press("market"); press("continue");
             press("passengers");
             press("set_price");
             act("amount",1200);
@@ -105,7 +161,18 @@ package {
             press("facility"); press("distance"); press("continue");
             press("mainmenu");
             assertState(core.phase=="MainMenu" && p.cash == cash);
-            press("money"); press("graph"); act("next"); press("continue");
+            press("money"); press("shipinfo");
+            for (index=0;index<8;index++) {
+                act("control",index);
+                act("next");
+                assertState(core.phase == "ShipInfo");
+            }
+            press("continue"); press("graph"); act("next"); press("continue");
+            press("explore");
+            press("news"); press("continue");
+            press("time"); press("continue");
+            press("history"); press("continue");
+            press("continue");
             press("explore"); press("weather"); press("return");
             press("bank"); press("deposit"); act("cancel");
             assertState(p.cash == cash && !p.savings);
@@ -121,11 +188,22 @@ package {
             press("continue");
             press("ad");
             cash = p.cash + p.advertInvestedC + p.advertInvestedP;
+            for (index=3;index<=9;index++) act("control",index);
+            act("control",10);
+            for (index=11;index<=17;index++) act("control",index);
+            act("control",11);
+            act("control",2);
             act("control",3);
             press("place_ad");
             assertState(p.advertInvestedP == p.advertFixP && p.cash+p.advertInvestedC+p.advertInvestedP == cash);
             press("continue");
             assertState(core.phase=="MainMenu");
+            press("zinn"); press("repay");
+            if (core.phase == "HelpNew") act("next");
+            else act("cancel");
+            press("continue");
+            press("explore"); press("special"); press("continue");
+            press("continue");
             trace("PASS finance, partial trade, warehouse, supply and fares",core.revision);
         }
     }

@@ -15,3 +15,11 @@ if(WIN32)
 else()
   target_link_libraries(gaz_probe PRIVATE "${SDK}/redistributable_bin/linux64/libsteam_api.so")
 endif()
+if(WIN32)
+  set(launcher Test-Steam.cmd)
+else()
+  set(launcher test-steam.sh)
+endif()
+add_custom_command(TARGET gaz_probe POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/${launcher}" "$<TARGET_FILE_DIR:gaz_probe>"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../../docs/steam-test.md" "$<TARGET_FILE_DIR:gaz_probe>")

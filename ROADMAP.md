@@ -48,3 +48,7 @@ The initial high-rate client disconnected at step 1,793. Pacing each action
 fixed the test without removing socket limits. The prior market suite passed
 after sharing the session listener. Whole-match crash recovery, human UI and
 additional seeds remain separate checks.
+
+The mixed single-account test also passed the full local trace. The Steam
+helper forwarded 62 pairs before restart and 2,323 afterward. A guided
+launcher and route diagnostics are available for the pending two-owner test.

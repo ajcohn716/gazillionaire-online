@@ -27,6 +27,20 @@ struct Probe {
     CCallResult<Probe, LobbyMatchList_t> matches;
     CCallResult<Probe, LobbyEnter_t> entered;
     STEAM_CALLBACK(Probe, changed, SteamNetConnectionStatusChangedCallback_t);
+    STEAM_CALLBACK(Probe, invited, GameLobbyJoinRequested_t);
+    bool awaitingInvite = false;
+
+    void reportRoute(HSteamNetConnection handle) {
+        SteamNetConnectionInfo_t info{};
+        if (!SteamNetworkingSockets()->GetConnectionInfo(handle, &info) ||
+            info.m_eState != k_ESteamNetworkingConnectionState_Connected) return;
+        const bool viaRelay = info.m_nFlags & k_nSteamNetworkConnectionInfoFlags_Relayed;
+        const bool loop = info.m_nFlags & k_nSteamNetworkConnectionInfoFlags_LoopbackBuffers;
+        std::cout << "route=" << (local || loop ? "local" : viaRelay ?
+            (info.m_idPOPRelay ? "SDR" : "relayed-unspecified") : "direct")
+            << " relayPOP=" << (info.m_idPOPRelay ? SteamNetworkingPOPIDRender(info.m_idPOPRelay).c_str() : "none")
+            << " flags=" << info.m_nFlags << std::endl;
+    }
 
     ~Probe() {
         if (outgoing) SteamNetworkingSockets()->CloseConnection(outgoing, 0, nullptr, false);
@@ -63,7 +77,8 @@ struct Probe {
         matches.Set(mm->RequestLobbyList(), this, &Probe::onMatches);
     }
     void onMatches(LobbyMatchList_t *r, bool io) {
-        if (io) { failed = true; return; }
+        if (io) { std::cerr << "Lobby search I/O error\n"; failed = true; return; }
+        std::cout << "Matching lobbies: " << r->m_nLobbiesMatching << std::endl;
         for (uint32 i=0; i<r->m_nLobbiesMatching; ++i) {
             auto id = SteamMatchmaking()->GetLobbyByIndex(i);
             join(id);
@@ -83,6 +98,7 @@ struct Probe {
             std::string(SteamMatchmaking()->GetLobbyData(lobby, "gaz_probe")) != "v1") {
             failed = true; return;
         }
+        std::cout << "Verified lobby owner" << std::endl;
         SteamNetworkingIdentity target{};
         target.SetSteamID(peer);
         link = SteamNetworkingSockets()->ConnectP2P(target, 0, 0, nullptr);
@@ -118,6 +134,7 @@ struct Probe {
         int n = SteamNetworkingSockets()->ReceiveMessagesOnConnection(socket, &msg, 1);
         if (n < 0) failed = true;
         if (n != 1) return;
+        reportRoute(socket);
         char value = msg->m_cbSize == 1 ? *static_cast<char*>(msg->m_pData) : 0;
         msg->Release();
         if (server && value == 'Q') send(socket, 'R');
@@ -126,6 +143,13 @@ struct Probe {
         else failed = true;
     }
 };
+
+void Probe::invited(GameLobbyJoinRequested_t *ev) {
+    if (!awaitingInvite || ev->m_steamIDFriend != peer || !ev->m_steamIDLobby.IsLobby()) return;
+    awaitingInvite = false;
+    std::cout << "Invitation accepted from expected Steam friend" << std::endl;
+    join(ev->m_steamIDLobby);
+}
 
 void Probe::changed(SteamNetConnectionStatusChangedCallback_t *ev) {
     auto &info = ev->m_info;
@@ -145,6 +169,7 @@ void Probe::changed(SteamNetConnectionStatusChangedCallback_t *ev) {
     }
     if (link != ev->m_hConn && outgoing != ev->m_hConn) return;
     std::cout << "state=" << info.m_eState << " relayPOP=" << info.m_idPOPRelay << std::endl;
+    if (info.m_eState == k_ESteamNetworkingConnectionState_Connected) reportRoute(ev->m_hConn);
 #ifdef __linux__
     if (bridge && info.m_eState == k_ESteamNetworkingConnectionState_Connected) {
         if (listener && ev->m_hConn == link) failed = !hostPipe.start(link, port);
@@ -186,22 +211,55 @@ int main(int argc, char **argv) {
         }
     }
 #endif
+    std::string partner, lobbyID;
+    if (mode == "guide") {
+        std::cout << "Exchange SteamIDs privately. Choose a test:\n"
+                     "  host      friends-only lobby and invite overlay\n"
+                     "  invite    wait for an invitation from the host\n"
+                     "  discover  find the host by lobby search\n"
+                     "  join      enter a lobby number manually\n"
+                     "  status    test relay readiness only\n> " << std::flush;
+        if (!(std::cin >> mode)) return 4;
+        if (mode != "status") {
+            if (mode != "host" && mode != "invite" && mode != "discover" && mode != "join") return 4;
+            std::cout << "Other player's SteamID: " << std::flush;
+            if (!(std::cin >> partner)) return 4;
+            if (mode == "join") {
+                std::cout << "Lobby number: " << std::flush;
+                if (!(std::cin >> lobbyID)) return 4;
+            }
+        }
+    }
     if (mode == "self") {
         p.local = true;
         p.peer = me;
         p.host(false);
     } else if (mode != "status") {
-        if (argc < 3) return 4;
+        if (argc < 3 && partner.empty()) return 4;
         try {
-            p.peer = CSteamID(std::stoull(argv[2]));
+            if (partner.empty()) partner = argv[2];
+            if (partner.size() != 17 || partner.find_first_not_of("0123456789") != std::string::npos) return 4;
+            p.peer = CSteamID(std::stoull(partner));
             if (!p.peer.IsValid() || p.peer == me || !p.peer.BIndividualAccount()) return 4;
             if (mode == "host" || mode == "public") p.host(mode == "public");
             else if (mode == "discover") p.discover();
-            else if (mode == "join" && argc == 4) p.join(CSteamID(std::stoull(argv[3])));
+            else if (mode == "invite") {
+                p.awaitingInvite = true;
+                std::cout << "Waiting for invitation. Accept it in Steam." << std::endl;
+            } else if (mode == "join" && (argc == 4 || !lobbyID.empty())) {
+                if (lobbyID.empty()) lobbyID = argv[3];
+                if (lobbyID.find_first_not_of("0123456789") != std::string::npos) return 4;
+                CSteamID id(std::stoull(lobbyID));
+                if (!id.IsLobby()) return 4;
+                p.join(id);
+            }
             else return 4;
         } catch (const std::exception &) { return 4; }
     }
     auto deadline = std::chrono::steady_clock::now() + (mode == "status" ? 15s : p.local ? 25s : 180s);
+#ifdef __linux__
+    if (p.bridge) deadline = std::chrono::steady_clock::now() + 600s;
+#endif
     int last = -999;
     while (!p.failed && !p.done && std::chrono::steady_clock::now() < deadline) {
         p.poll();
@@ -212,7 +270,10 @@ int main(int argc, char **argv) {
         if (mode == "status" && last == k_ESteamNetworkingAvailability_Current) return 0;
         std::this_thread::sleep_for(10ms);
     }
-    if (!p.done || p.failed) return 5;
+    if (!p.done || p.failed) {
+        std::cerr << (p.failed ? "Lobby or connection failed" : "Timed out waiting for peer") << std::endl;
+        return 5;
+    }
     std::cout << "Reliable exchange complete\n";
     for (int i=0; i<100; ++i) { SteamAPI_RunCallbacks(); std::this_thread::sleep_for(10ms); }
     return 0;

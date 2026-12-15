@@ -106,3 +106,22 @@ identity in the game protocol. Production needs an authenticated binding
 between that identity and the assigned slot. Test time limits apply.
 There is no Windows bridge, in-game lobby integration, invite launch handler
 or evidence of a relayed remote payload yet.
+
+## Match and guided remote check
+
+`GAZ_STEAM_TEST=1 tests/match.sh network` starts a temporary friends-only
+self-connection for seat 1 and direct TCP for seat 0. The 2026-12-15
+Linux run forwarded 62 request/reply pairs before restart and 2,323 afterward,
+including polling. Both peers reached revision 3,237 and matched the local
+step trace. This is still a single-account test. The 600-second bridge
+timeout allows a complete scripted match. The game authority has no Steam
+dependency.
+
+The [two-owner guide](steam-test.md) and a platform launcher are copied
+beside the probe during build. A developer must supply each machine with
+an authorized local test setup. Use SDK 1.65 and an x64 build. The Linux
+guide status path passed. Windows, Proton and invitation callbacks remain
+untested. The invite mode listens for GameLobbyJoinRequested_t from the
+expected friend and verifies the joined lobby's owner and probe tag.
+Route logging checks connected-state flags and the relay POP again on
+message delivery. No Steam invitations were sent during local testing.

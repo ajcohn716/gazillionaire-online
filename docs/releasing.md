@@ -1,5 +1,12 @@
 # Windows playtest releases
 
+For direct TCP, update the direct version in the launcher, packager and
+release notes, then push a matching tag such as `v0.1.0-alpha.1-direct.1`
+from the reviewed commit. The Direct TCP workflow checks the transport on
+Windows and Linux and builds both assets before publishing. No SDK is needed.
+
+## Optional Steam build
+
 Pushes and pull requests run `tests/ci.sh` on Ubuntu with Mono and C++.
 The checks use no purchased game files or Steamworks SDK. Run them locally
 with Python 3, mono-devel, mono-utils, g++, libgdiplus, xvfb and xauth.

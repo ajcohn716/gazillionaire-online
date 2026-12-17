@@ -1,7 +1,12 @@
 # Playing over TCP
 
+For internet or LAN play, use the [direct TCP launcher](direct.md).
+It provides encrypted hosting and GZ1 seat invitations.
+
+## Local play and optional SSH forwarding
+
 For a [private Steam invitation](steam-test.md#private-steam-invitation)
-use the Steam test launcher. The following tunnel steps apply only to TCP.
+use the Steam test launcher. The tunnel steps below apply only to legacy numeric codes.
 
 Open **Play Online** and choose **Play** after the
 [first-time setup](alpha-qa.md). No Steam helper is needed.

@@ -26,6 +26,7 @@ docs/VERIFICATION.md
 docs/action-coverage.md
 docs/alpha-qa.md
 docs/deployment.md
+docs/direct.md
 docs/multiplayer-architecture.md
 docs/online-kit.md
 docs/play-online.md
@@ -43,6 +44,7 @@ docs/reference/runtime_golden.txt
 docs/reference/verification_diffs.tsv
 docs/reference/verification_diffs_classified.tsv
 docs/reference/verification_report.txt
+docs/releasing.md
 docs/steam-test.md
 docs/steamworks-feasibility.md
 docs/testing.md

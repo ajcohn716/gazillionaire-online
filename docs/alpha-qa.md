@@ -1,5 +1,7 @@
 # Private playtest · 0.1.0-alpha.1
 
+For **Host direct** and **Join direct**, use the [direct play guide](direct.md) instead of the legacy steps below.
+
 The release gate is a complete game played by people. Automated matches
 have finished. Human acceptance and remote Steam support are still open.
 Keep the source kit and all test data private.

@@ -1,0 +1,67 @@
+name: Direct TCP
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*-direct.*']
+
+permissions:
+  contents: read
+
+jobs:
+  transport:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
+      - run: python tests/direct-tcp.py
+      - name: Compile and check the Windows launcher on desktop .NET
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /main:SetupTest /out:SetupTest.exe /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll tools\WindowsSetup.cs tests\WindowsSetupTest.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\SetupTest.exe
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'ajcohn716/gazillionaire-online'
+    needs: transport
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and verify both packages from tracked sources
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mono-devel mono-utils libgdiplus
+          tests/ci.sh
+          cd build/releases
+          exe="gazillionaire-online-${GITHUB_REF_NAME#v}-setup.exe"
+          test -f "$exe"
+          sha256sum --check "$exe.sha256"
+          sha256sum --check *.tar.gz.sha256
+          mkdir inspect
+          (cd inspect && monodis --mresources "../$exe")
+          cmp inspect/kit ../wizard.zip
+          test "$(ls -A inspect)" = kit
+          tar -tzf *.tar.gz | cut -d/ -f2- | diff -u ../../tools/online-files.txt -
+      - name: Publish direct-play prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build/releases
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "Direct TCP playtest $GITHUB_REF_NAME" --notes-file ../../docs/direct.md \
+            *-direct.*-setup.exe *-direct.*-setup.exe.sha256 *.tar.gz *.tar.gz.sha256

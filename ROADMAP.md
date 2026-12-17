@@ -309,3 +309,16 @@ Week 1. Host reached Planets, guest saw Waiting for your turn. Repeated
 with tests/direct-network.sh. Loopback tests cover wrong and expired keys,
 bad frames and reconnects. A native Windows game, a residential WAN with
 port forwarding, and a complete human match remain unverified.
+
+## Direct TCP release verification · 2026-12-16
+
+Published [direct.1](https://github.com/ajcohn716/gazillionaire-online/releases/tag/v0.1.0-alpha.1-direct.1)
+from 0bdb77c. [CI](https://github.com/ajcohn716/gazillionaire-online/actions/runs/49972331823)
+passed the Python transport tests on Windows Server 2022 and Ubuntu 24.04,
+compiled and checked the Windows launcher on desktop .NET, and packaged
+both downloads. Anonymous downloads matched both SHA-256 files and local
+builds. Compared all 36 Windows embedded inputs and 167 Linux files.
+Exercised the published Host direct and Join direct controls against a
+fixture helper under Mono on Xvfb. The previous local lobby and simulated
+Steam invitation tests passed too. No router or firewall changes were made.
+The real game test used Wine, not native Windows or a residential WAN.

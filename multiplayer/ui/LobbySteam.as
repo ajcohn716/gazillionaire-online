@@ -24,7 +24,11 @@ private function lostControl(e:Event):void {
     if (control && control.connected) control.close();
     available = loading = inviting = joined = false;
     refreshInvite();
-    if (inviteBox.visible) message.text = "Steam helper unavailable. Reopen Play or use a private TCP invitation.";
+    if (directHost) {
+        directReady = false;
+        guest.text = "";
+        message.text = "Direct hosting stopped. Save, close this game and reopen Host direct.";
+    } else if (inviteBox.visible) message.text = "Steam helper unavailable. Reopen Play or use a private TCP invitation.";
 }
 private function sendControl(text:String):void {
     try {
@@ -50,6 +54,17 @@ private function readControl(e:ProgressEvent):void {
     } catch (err:Error) { lostControl(null); }
 }
 private function handleControl(line:String):void {
+    if (directHost) {
+        if (line == "direct") {
+            directReady = true;
+            updateInvite();
+            message.text = "Direct hosting active. Create a lobby and copy a guest invitation.";
+        } else if (match) {
+            var ticket:Array = /^direct ([1-5]) (GZ1-[0-9.]+:[0-9]+-[a-f0-9]{64})$/.exec(line);
+            if (ticket && int(ticket[1]) == inviteSeat.selectedIndex + 1) guest.text = ticket[2];
+        }
+        return;
+    }
     if (line == "available") {
         available = true;
         refreshInvite();
@@ -128,6 +143,7 @@ private function sendInvite():void {
     sendControl("invite "+peer+" "+match.invitation(seat));
 }
 private function resetInvites():void {
+    if (directReady) sendControl("revoke");
     if (inviting && available) sendControl("stop");
     loading = inviting = joined = false;
     roster = [];

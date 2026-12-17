@@ -80,6 +80,8 @@ tests/client-lobby.sh
 tests/client.sh
 tests/compare-actions.sh
 tests/dedicated.py
+tests/direct-network.sh
+tests/direct-tcp.py
 tests/installer.py
 tests/invite-listener.sh
 tests/lobby-invite.py
@@ -133,6 +135,7 @@ tools/difftest/Probe.as
 tools/difftest/collector.py
 tools/difftest/probe-app.xml
 tools/difftest/validate_report.py
+tools/direct.py
 tools/export_all.sh
 tools/export_source.py
 tools/fetch_sdk.sh

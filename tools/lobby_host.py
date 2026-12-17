@@ -125,20 +125,24 @@ def serve(sock, probe):
         stop(active)
 
 
-def launch(probe=PROBE):
+def start_game(mode, port, nonce):
     if WINDOWS:
         command = [ROOT/'sdk/bin/adl.exe', '-profile', 'extendedDesktop', 'app.xml', '--']
         cwd = ROOT/'build/windows'
     else:
         command = [ROOT/'tools/play-online.sh']
         cwd = ROOT
+    return subprocess.Popen([*command, mode, str(port), nonce], cwd=cwd, creationflags=FLAGS,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def launch(probe=PROBE, control=None):
     with socket.socket() as listener:
         listener.bind(('127.0.0.1', 0))
         listener.listen(1)
         listener.settimeout(1)
         nonce = secrets.token_hex(24)
-        game = subprocess.Popen([*command, 'lobby', str(listener.getsockname()[1]), nonce],
-                                cwd=cwd, creationflags=FLAGS)
+        game = start_game('hosting' if control else 'lobby', listener.getsockname()[1], nonce)
         deadline = time.monotonic() + 90
         while game.poll() is None and time.monotonic() < deadline:
             try:
@@ -151,7 +155,10 @@ def launch(probe=PROBE):
                     if not secrets.compare_digest(receive(sock), nonce.encode()):
                         continue
                     listener.close()
-                    serve(sock, probe)
+                    if control:
+                        control(sock)
+                    else:
+                        serve(sock, probe)
                 except (OSError, ValueError, EOFError):
                     if listener.fileno() != -1:
                         continue

@@ -291,3 +291,21 @@ steam.3 byte for byte and the launcher reuses its installation. Local CI
 passed including route parsing, simulated upgrade, pause, re-enable, guest
 launch and rearm. Added a desktop .NET Framework check on the draft EXE.
 Actual Windows Steam callbacks and remote play remain unverified.
+
+## Encrypted direct TCP · 2026-12-16
+
+Host direct opens an explicit IPv4 TLS 1.3 listener (TCP 27650 by default).
+The authenticated local lobby gives each guest a separate random key.
+Join direct checks that key during the handshake and launches AIR. The
+existing loopback server still authenticates each seat on the serial
+authority. The direct installer contains no Steam SDK or helper.
+
+Built the normal Linux client and ran the Windows wizard payload with
+verified cached downloads under isolated Wine. Its independent bytecode
+check passed. Two network namespaces joined by a veth pair carried the
+real lobby invitation from Linux to the Windows guest. In separate muted
+Wine prefixes and Xvfb displays, both seats readied and the host started
+Week 1. Host reached Planets, guest saw Waiting for your turn. Repeated
+with tests/direct-network.sh. Loopback tests cover wrong and expired keys,
+bad frames and reconnects. A native Windows game, a residential WAN with
+port forwarding, and a complete human match remain unverified.

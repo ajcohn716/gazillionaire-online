@@ -42,7 +42,7 @@
             <mx:TextInput id="code" width="100%" height="32" maxChars="110"/>
             <mx:Button label="Join game" height="32" click="joinGame()"/>
         </mx:HBox>
-        <mx:Text width="100%" color="#9ddfff" text="TCP connects to this computer. For remote play, forward the invitation port through a private tunnel first. Keep the code to reclaim your seat."/>
+        <mx:Text width="100%" color="#9ddfff" text="For encrypted internet play use Host direct or Join direct in the launcher. This field accepts local seat codes only."/>
         <mx:HBox width="100%" horizontalAlign="center" horizontalGap="16">
             <mx:Image source="PNG/OP1A.PNG" width="23%" height="94"/>
             <mx:Image source="PNG/OP2A.PNG" width="23%" height="94"/>
@@ -57,7 +57,7 @@
         <mx:ComboBox id="steamFriend" width="100%" prompt="Select a Steam friend"
             labelField="label" change="refreshInvite()" rowCount="8"/>
         <mx:Button id="steamSend" label="Invite" click="sendInvite()"/>
-        <mx:Button label="Copy" toolTip="Copy private TCP invitation" click="System.setClipboard(guest.text)"/>
+        <mx:Button label="Copy" toolTip="Copy private TCP invitation" click="if (guest.text.length) { System.setClipboard(guest.text); message.text = 'Invitation copied. Share it privately with this guest.'; }"/>
     </mx:HBox>
     <mx:TextArea id="report" width="100%" height="100%" editable="false" backgroundColor="#101758"
         borderColor="#235aab" paddingLeft="14" paddingTop="10" fontSize="16" leading="3"/>

@@ -10,7 +10,7 @@ args=()
 if [[ ${1:-} == first && -x ../steam/gaz_probe && -f ../steam/steam_appid.txt ]]; then
     exec python3 ../../tools/lobby_host.py
 fi
-if [[ ${1:-} == steam || ${1:-} == lobby ]]; then
+if [[ ${1:-} == steam || ${1:-} == direct || ${1:-} == hosting || ${1:-} == lobby ]]; then
     [[ $# == 3 && $2 =~ ^[1-9][0-9]{3,4}$ && $3 =~ ^[a-f0-9]{48}$ ]] || exit 2
     args=(-- "$1" "$2" "$3")
 fi

@@ -20,9 +20,9 @@ partial class Setup : Form {
     const string InstallVersion = "0.1.0-alpha.1-steam.3";
     const int Extra = 144;
 #else
-    const string Version = "0.1.0-alpha.1";
+    const string Version = "0.1.0-alpha.1-direct.1";
     const string InstallVersion = Version;
-    const int Extra = 0;
+    const int Extra = 126;
 #endif
     static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GazOnline");
     static readonly string Root = Path.Combine(Home, InstallVersion);
@@ -160,6 +160,8 @@ partial class Setup : Form {
         Place(status, 24, 244, 566, 54, "");
 #if STEAM_TEST
         AddSteam();
+#else
+        AddDirect();
 #endif
         Place(new Label(), 24, 303 + Extra, 566, 48, "Optional private SSH tunnel  •  Requires a trusted key and login.\nEnter user@host and only the first number of the invitation.");
         Place(login, 24, 357 + Extra, 286, 30, "");
@@ -190,13 +192,74 @@ partial class Setup : Form {
                 closing = true;
                 retry.Dispose();
                 StopSteam();
+#else
+                if (direct != null) {
+                    e.Cancel = true;
+                    status.Text = "Close the direct game first to stop the encrypted connection.";
+                }
 #endif
             }
         };
         RefreshState();
-        status.Text = play.Enabled ? "Verified client installed. Choose Play." :
+        status.Text = play.Enabled ? "Verified client installed. Choose a play mode." :
             location.Text.Length == 0 ? "Browse to Gazillionaire.swf in your Steam installation." : "Steam copy found. Choose Install and verify.";
     }
+
+#if !STEAM_TEST
+    readonly TextBox address = new TextBox { MaxLength = 21 };
+    readonly TextBox invitation = new TextBox { MaxLength = 100, UseSystemPasswordChar = true };
+    readonly Button hostDirect = new Button(), joinDirect = new Button();
+    Process direct;
+
+    void AddDirect() {
+        Place(new Label(), 24, 300, 566, 26, "Encrypted TCP  •  Host with your public IPv4:port or paste a GZ1 invite.");
+        Place(address, 24, 333, 366, 30, "");
+        Place(hostDirect, 405, 329, 185, 34, "Host direct");
+        Place(invitation, 24, 376, 366, 30, "");
+        Place(joinDirect, 405, 372, 185, 34, "Join direct");
+        hostDirect.Click += delegate { Direct(true); };
+        joinDirect.Click += delegate { Direct(false); };
+    }
+
+    async void Direct(bool host) {
+        if (direct != null || !Installed() || busy) return;
+        string input = (host ? address : invitation).Text.Trim();
+        if (host && !input.Contains(":")) input += ":27650";
+        if (host && !Regex.IsMatch(input, @"\A[0-9.]{7,15}:[0-9]{4,5}\z")) {
+            status.Text = "Enter your public IPv4 address. Forward TCP 27650 to this PC or specify another port.";
+            return;
+        }
+        if (!host && !Regex.IsMatch(input, @"\AGZ1-[0-9.]{7,15}:[0-9]{4,5}-[0-9a-f]{64}\z")) {
+            status.Text = "Paste the entire GZ1 invitation in the box beside Join direct.";
+            return;
+        }
+        var start = new ProcessStartInfo(Path.Combine(Root, "python/python.exe"),
+            "-X utf8 -u tools/direct.py " + (host ? "host" : "join")) {
+            WorkingDirectory = Root, CreateNoWindow = true, UseShellExecute = false,
+            RedirectStandardInput = true, RedirectStandardOutput = true
+        };
+        using (var proc = new Process { StartInfo = start }) {
+            direct = proc;
+            RefreshState();
+            status.Text = host ? "Starting encrypted host..." : "Connecting to host...";
+            try {
+                proc.Start();
+                proc.StandardInput.WriteLine(input);
+                proc.StandardInput.Close();
+                string line;
+                bool output = false;
+                while ((line = await proc.StandardOutput.ReadLineAsync()) != null) {
+                    output = true;
+                    status.Text = line;
+                }
+                proc.WaitForExit();
+                if (!output) status.Text = "Direct helper failed. Check the verified installation.";
+                else if (proc.ExitCode == 0) status.Text = "Direct game closed.";
+            } catch (Exception e) { status.Text = e.Message; }
+            finally { direct = null; if (!IsDisposed) RefreshState(); }
+        }
+    }
+#endif
 
     bool Installed() {
         return File.Exists(Marker) && File.Exists(Path.Combine(Client, "GazOnline.swf"))
@@ -211,6 +274,8 @@ partial class Setup : Form {
         progress.Value = ready ? 100 : 0;
 #if STEAM_TEST
         SteamState();
+#else
+        hostDirect.Enabled = joinDirect.Enabled = play.Enabled = !busy && ready && direct == null;
 #endif
     }
 

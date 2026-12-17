@@ -8,6 +8,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import sys
 import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
@@ -132,6 +133,7 @@ class Launcher:
                 ttk.Button(bar,text=text,command=fn).pack(side='left',padx=2)
         buttons([('Install or rebuild', self.setup), ('Play',self.play),
                  ('Second window',lambda:self.play(True)), ('Open guide',self.guide)])
+        buttons([('Host direct',lambda:self.encrypted('host')),('Join direct',lambda:self.encrypted('join'))])
         buttons([('Private TCP tunnel',self.tunnel),('Stop tunnel or helper',self.stop)])
         ttk.Separator(box).pack(fill='x',pady=8)
         ttk.Label(box,text='Optional Steam test   •   Two licensed owners on separate networks').pack(anchor='w')
@@ -150,7 +152,7 @@ class Launcher:
                  [('Host','host'),('Wait for invite','invite'),('Discover','discover'),('Join by number','join')]])
         self.log = tk.Text(box,width=80,height=13,bg='#101645',fg='#fff0b2',wrap='word',state='disabled')
         self.log.pack(fill='both',expand=True,pady=6)
-        self.note('Choose Play to host or join.' if CLIENT.exists() else 'Start with Install or rebuild. Keep this folder in place.')
+        self.note('Use Host direct or Join direct for encrypted TCP. Play opens local and optional Steam modes.' if CLIENT.exists() else 'Start with Install or rebuild. Keep this folder in place.')
         self.pump()
 
     def note(self,msg):
@@ -225,6 +227,39 @@ class Launcher:
             subprocess.Popen([ROOT/'tools/play-online.sh', *args],
                              cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT)
         self.note('Launching AIR. Allow time for Wine setup on first launch.')
+
+    def encrypted(self, mode):
+        if not CLIENT.exists():
+            self.setup()
+            return
+        if self.running:
+            self.note('Finish the current task first.')
+            return
+        if mode == 'host':
+            value = simpledialog.askstring('Host direct', 'Enter your public IPv4 address for internet play or LAN IPv4 for local play.\nForward TCP 27650 to this PC for internet play. Append :port to change it.')
+            if value and ':' not in value:
+                value = value.strip() + ':27650'
+        else:
+            value = simpledialog.askstring('Join direct', 'Paste the private GZ1 invitation from your host.', show='*')
+        if value:
+            self.note('Starting encrypted connection…')
+            self.task(self.run_direct, mode, value.strip())
+
+    def run_direct(self, mode, value, notify):
+        if len(value) > 100 or not re.fullmatch(r'[A-Za-z0-9.:-]+',value):
+            raise ValueError('Check your host address or GZ1 invitation.')
+        env = dict(os.environ)
+        env.pop('GAZ_DATA_DIR',None)
+        with subprocess.Popen([sys.executable, '-u', ROOT/'tools/direct.py', mode],
+                              cwd=ROOT, env=env, stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, text=True) as proc:
+            self.proc = proc
+            with proc.stdin:
+                proc.stdin.write(value+'\n')
+            for line in proc.stdout:
+                notify(line.strip())
+            if proc.wait() == 0:
+                notify('Direct game closed.')
 
     def tunnel(self):
         if self.running:

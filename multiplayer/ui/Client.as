@@ -63,7 +63,17 @@ private function listGames():void {
     resume.enabled = savedGames.enabled = saved.length > 0;
     if (saved.length) savedGames.selectedIndex = 0;
 }
+private var directHost:Boolean;
+private var directReady:Boolean;
 private function updateInvite():void {
+    if (directHost) {
+        guest.text = "";
+        if (match && directReady && inviteSeat.selectedIndex >= 0) {
+            var seat:int = inviteSeat.selectedIndex + 1;
+            sendControl("publish "+seat+" "+match.invitation(seat));
+        }
+        return;
+    }
     if (match && inviteSeat.selectedIndex >= 0)
         guest.text = match.invitation(inviteSeat.selectedIndex+1);
     refreshInvite();
@@ -86,14 +96,15 @@ private var initialLaunch:Boolean = true;
 private function steamLaunch(e:InvokeEvent):void {
     NativeApplication.nativeApplication.removeEventListener(InvokeEvent.INVOKE, steamLaunch);
     var args:Array = e.arguments;
-    if (!setup.visible || match || link || args.length != 3 || (args[0] !== "steam" && args[0] !== "lobby") ||
+    if (!setup.visible || match || link || args.length != 3 || (args[0] !== "steam" && args[0] !== "lobby" && args[0] !== "direct" && args[0] !== "hosting") ||
         !/^[1-9][0-9]{3,4}$/.test(args[1]) || int(args[1]) < 1024 || int(args[1]) > 65535 ||
         !/^[a-f0-9]{48}$/.test(args[2])) return;
-    if (args[0] == "lobby") {
+    directHost = args[0] == "hosting";
+    if (directHost || args[0] == "lobby") {
         startControl(int(args[1]),args[2]);
         return;
     }
-    auth = [args[1], "steam", args[2]];
+    auth = [args[1], args[0], args[2]];
     connectSeat();
 }
 private function openMenu():void {
@@ -188,7 +199,10 @@ private function connectSeat():void {
     lastLobby = message.text = scoreline.text = "";
     show(home,false);
     show(leave,true);
-    if (auth[1] == "steam") {
+    if (auth[1] == "direct") {
+        link = new TcpTransport("127.0.0.1",int(auth[0]));
+        reconnectReason = "Close this guest window and use Join direct in the launcher with your GZ1 invitation. A seat can take 30 seconds to release.";
+    } else if (auth[1] == "steam") {
         link = new SteamTransport(int(auth[0]));
         reconnectReason = "Close this guest window and accept a new Steam invitation from the launcher.";
     } else link = new TcpTransport("127.0.0.1",int(auth[0]));
@@ -204,7 +218,7 @@ private function disconnected():void {
     report.text = match ? (match.failed ? "Host stopped. Check free space and resume the last saved match." :
         "Hosting continues. Reconnect to reclaim your seat or save and exit.") : reconnectReason;
     choices.enabled = true;
-    if (auth && auth[1] != "steam" && (!match || !match.failed)) button("Reconnect",connectSeat);
+    if (auth && auth[1] != "steam" && auth[1] != "direct" && (!match || !match.failed)) button("Reconnect",connectSeat);
     if (!match) button("Back to menu",openMenu);
     show(leave,false);
 }

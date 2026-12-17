@@ -62,8 +62,9 @@ if __name__ == '__main__':
         extras = ['-define:STEAM_TEST', '-resource:' + str(directory/'gaz_probe.exe') + ',probe',
                   '-resource:' + str(runtime) + ',steam64',
                   '-resource:' + str(license_path) + ',llvmLicense', ROOT/'tools/SteamSetup.cs']
-    exe = out / (NAME + ('-steam.3' if args.steam else '') + '-setup.exe')
-    subprocess.run(['mcs', '-target:winexe', '-platform:x64', '-optimize+',
+    exe = out / (NAME + ('-steam.4' if args.steam else '') + '-setup.exe')
+    # Target Framework reference assemblies, not the host Mono runtime's extra APIs.
+    subprocess.run(['mcs', '-sdk:4.6.2', '-target:winexe', '-platform:x64', '-optimize+',
                     '-r:System.Windows.Forms', '-r:System.Drawing', '-r:System.IO.Compression',
                     '-r:System.IO.Compression.FileSystem', '-resource:' + str(bundle) + ',kit',
                     '-out:' + str(exe), ROOT / 'tools/WindowsSetup.cs', *extras], check=True)

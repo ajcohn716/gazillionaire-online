@@ -6,15 +6,15 @@ test. Leave the original game closed. Never exchange passwords, access codes or 
 
 ## Private Steam invitation
 
-Open **Play Online** on Linux or the **steam.3** wizard on Windows.
-A Linux or **steam.2** host can invite a **steam.3** guest.
+Open **Play Online** on Linux or the **steam.4** wizard on Windows.
+A Linux or **steam.2** host can invite a **steam.4** guest.
 This test supports one Steam guest at a time.
 
 1. On Windows choose **Install and verify** once. Enable the optional
    Gazillionaire test context when prompted. The authorized runtime is
    bundled. On Linux, if needed, prepare the helper once with **Set up
    Steam helper** and your authorized SDK. Reopen the updated client.
-2. The Windows guest signs in to Steam, opens **steam.3** and leaves
+2. The Windows guest signs in to Steam, opens **steam.4** and leaves
    **Play** alone. After the one-time Steam opt-in, the launcher shows
    **Ready for Steam invites** automatically. It can be minimized. Steam
    may show Gazillionaire as running. **Pause invites** stops listening

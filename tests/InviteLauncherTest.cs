@@ -24,7 +24,8 @@ partial class Setup {
         Directory.CreateDirectory(SteamDir);
         Directory.CreateDirectory(Client);
         Directory.CreateDirectory(Path.Combine(Root, "sdk/bin"));
-        File.WriteAllText(Marker,Version);
+        if (Path.GetFileName(Root) != "0.1.0-alpha.1-steam.3") throw new Exception("Lost steam.3 installation");
+        File.WriteAllText(Marker,"0.1.0-alpha.1-steam.3");
         File.WriteAllText(Path.Combine(Client, "GazOnline.swf"),"fixture");
         File.WriteAllText(Path.Combine(Client, "Online.swf"),"fixture");
         File.WriteAllText(Path.Combine(SteamDir, "steam_appid.txt"),"1169100");

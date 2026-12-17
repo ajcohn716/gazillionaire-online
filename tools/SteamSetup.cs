@@ -178,6 +178,11 @@ partial class Setup {
         } catch (Exception e) { automatic = false; StopSteam(); status.Text = e.Message; }
     }
 
+    internal static string Route(string line) {
+        var match = Regex.Match(line, @"^route=(local|direct|SDR|relayed-unspecified) ");
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
     async void ReadSteam(Process proc, string mode, string nonce) {
         bool accepted = false, verified = false, listenAgain = false;
         try {
@@ -185,6 +190,7 @@ partial class Setup {
                 string line = await proc.StandardOutput.ReadLineAsync();
                 if (steam != proc) return;
                 if (line == null) break;
+                string route = Route(line);
                 if (mode == "friends") {
                     string item = Friend(line);
                     if (item != null) friends.Items.Add(item);
@@ -199,8 +205,8 @@ partial class Setup {
                     verified = true;
                 } else if (line.StartsWith("Invitation requested") || line.StartsWith("Waiting for invitation"))
                     status.Text = line;
-                else if (Regex.IsMatch(line, @"^route=(local|direct|SDR|relayed-unspecified) "))
-                    status.Text = "Steam connected (" + line.Split(' ')[0].Substring(6) + "). Keep this window open.";
+                else if (route != null)
+                    status.Text = "Steam connected (" + route + "). Keep this window open.";
                 else if (verified && nonce != "" && line.StartsWith("ipc=") && ValidPort(line.Substring(4))) {
                     Launch("app.xml -- steam " + line.Substring(4) + " " + nonce);
                     nonce = "";

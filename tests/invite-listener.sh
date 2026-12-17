@@ -26,7 +26,7 @@ echo 'ipc=12345'
 echo 'ipc=12345'
 sleep .25
 PROBE
-mcs -main:InviteLauncherTest -define:STEAM_TEST -r:System.Windows.Forms -r:System.Drawing \
+mcs -sdk:4.6.2 -main:InviteLauncherTest -define:STEAM_TEST -r:System.Windows.Forms -r:System.Drawing \
     -r:System.IO.Compression -r:System.IO.Compression.FileSystem -out:"$work/Listener.exe" \
     -resource:"$work/probe",probe -resource:"${STEAM_TEST_DLL:-build/steam-win/steam_api64.dll}",steam64 \
     -resource:LICENSE,llvmLicense tools/WindowsSetup.cs tools/SteamSetup.cs tests/InviteLauncherTest.cs

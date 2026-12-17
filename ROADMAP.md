@@ -279,3 +279,15 @@ byte for byte. Installer SHA-256 is
 `0ea16f2f59d3a3025215bcae7ba2a086b7ae320dc06a7c337b04d34630eca9a6`.
 The installer is unsigned. Native Windows and a live invite between two
 owners on different networks remain unverified.
+
+## Windows invitation compatibility · 2026-12-16
+
+Confirmed the steam.3 installer references String.Split(char, StringSplitOptions)
+in the async invite reader, matching the Windows missing-method report.
+The steam.4 launcher uses the existing route match and compiles against
+Framework 4.6.2 reference assemblies for compatibility with Framework 4.8.
+The new binary has no String.Split reference. The verified kit matches
+steam.3 byte for byte and the launcher reuses its installation. Local CI
+passed including route parsing, simulated upgrade, pause, re-enable, guest
+launch and rearm. Added a desktop .NET Framework check on the draft EXE.
+Actual Windows Steam callbacks and remote play remain unverified.

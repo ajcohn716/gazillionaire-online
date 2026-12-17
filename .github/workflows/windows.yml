@@ -30,8 +30,42 @@ jobs:
           sudo apt-get install -y mono-devel mono-utils libgdiplus xvfb xauth
       - run: tests/ci.sh
 
+  framework:
+    if: github.event_name == 'workflow_dispatch' && (github.event.repository.private || github.repository == 'ajcohn716/gazillionaire-online') && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    # GitHub requires push access for draft releases.
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the pinned draft installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT: ${{ inputs.draft }}
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ $DRAFT =~ ^[0-9]+$ && $DIGEST =~ ^[0-9a-f]{64}$ ]]
+          api="repos/$GITHUB_REPOSITORY/releases"
+          id=$(gh api "$api/$DRAFT" --jq 'select(.draft) | .assets[] | select(.name | endswith("-setup.exe")) | .id' | tr -d '\r')
+          [[ $id =~ ^[0-9]+$ ]]
+          gh api "$api/assets/$id" -H 'Accept: application/octet-stream' > launcher.exe
+          printf '%s  launcher.exe\n' "$DIGEST" | sha256sum -c -
+      - name: Compile the actual invite handler under desktop .NET Framework
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSEdition -ne 'Desktop') { throw 'Expected .NET Framework' }
+          $exe = [Reflection.Assembly]::LoadFile("$PWD\launcher.exe")
+          $reader = $exe.GetTypes() | Where-Object { $_.Name -like '<ReadSteam>*' }
+          $move = $reader.GetMethod('MoveNext', [Reflection.BindingFlags]'Instance,Public,NonPublic')
+          [Runtime.CompilerServices.RuntimeHelpers]::PrepareMethod($move.MethodHandle)
+          $route = $exe.GetType('Setup').GetMethod('Route', [Reflection.BindingFlags]'Static,NonPublic')
+          if ($route.Invoke($null, @('route=SDR flags=12')) -ne 'SDR') { throw 'Route parsing failed' }
+
   publish:
-    needs: test
+    needs: [test, framework]
     if: github.event_name == 'workflow_dispatch' && (github.event.repository.private || github.repository == 'ajcohn716/gazillionaire-online') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

@@ -4,6 +4,10 @@ using System.Reflection;
 
 class SteamSetupTest {
     static void Main(string[] args) {
+        foreach (string route in new[] { "local", "direct", "SDR", "relayed-unspecified" })
+            if (Setup.Route("route=" + route + " flags=12") != route) throw new Exception("Route parsing");
+        if (Setup.Route("route=other flags=12") != null || Setup.Route("route=local") != null)
+            throw new Exception("Malformed route");
         if (Setup.Friend("friend=12345678901234567 41c3a90a42") != "AéB   12345678901234567")
             throw new Exception("UTF-8 friend selection");
         foreach (var line in new[] { "friend=1234 80", "friend=12345678901234567 -oops",

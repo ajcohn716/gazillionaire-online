@@ -15,14 +15,17 @@ using Microsoft.Win32;
 partial class Setup : Form {
     const string Game = "Gazillionaire.swf";
 #if STEAM_TEST
-    const string Version = "0.1.0-alpha.1-steam.3";
+    const string Version = "0.1.0-alpha.1-steam.4";
+    // Launcher-only update. The verified game kit and save locations are unchanged.
+    const string InstallVersion = "0.1.0-alpha.1-steam.3";
     const int Extra = 144;
 #else
     const string Version = "0.1.0-alpha.1";
+    const string InstallVersion = Version;
     const int Extra = 0;
 #endif
     static readonly string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GazOnline");
-    static readonly string Root = Path.Combine(Home, Version);
+    static readonly string Root = Path.Combine(Home, InstallVersion);
     static readonly string Client = Path.Combine(Root, "build", "windows");
     static readonly string Log = Path.Combine(Home, "setup.log");
     static readonly string Marker = Path.Combine(Root, "verified");
@@ -262,7 +265,7 @@ partial class Setup : Form {
                     try {
                         Prepare(Path.Combine(Home, "cache"), folder, Report);
                         Build(folder, game, Log, Report);
-                        File.WriteAllText(Path.Combine(folder, "verified"), Version);
+                        File.WriteAllText(Path.Combine(folder, "verified"), InstallVersion);
                         Directory.Move(folder, Root);
                     } finally {
                         if (Directory.Exists(folder)) {
